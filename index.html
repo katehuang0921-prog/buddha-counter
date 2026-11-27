@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#141311" id="themeColorMeta" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="念佛計數器" />
+  <meta name="apple-mobile-web-app-title" content="念佛號計數器" />
   <title>念佛號計數器｜隨身清淨修行紀錄</title>
 
   <!-- Tailwind CSS -->
@@ -24,12 +24,12 @@
             zen: {
               darkBg: '#141311',
               darkCard: '#1E1C19',
-              darkBorder: '#302C26',
-              darkAccent: '#D4A359',
-              lightBg: '#F7F3EB',
+              darkBorder: '#322E27',
+              darkAccent: '#D8A85C',
+              lightBg: '#F6F2E9',
               lightCard: '#FFFDF9',
-              lightBorder: '#E5DEC9',
-              lightAccent: '#8C5828',
+              lightBorder: '#E4DCC8',
+              lightAccent: '#8B5624',
             }
           }
         }
@@ -37,29 +37,29 @@
     };
   </script>
 
-  <!-- Google Fonts: Noto Sans TC & Noto Serif TC -->
+  <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet" />
 
   <style>
-    /* 基礎防誤觸與手機手感優化 */
     * {
       -webkit-tap-highlight-color: transparent;
       box-sizing: border-box;
     }
 
     html, body {
-      overscroll-behavior-y: contain;
+      height: 100%;
+      overscroll-behavior: none;
       touch-action: manipulation;
       user-select: none;
     }
 
-    input, select, textarea {
+    input, textarea {
       user-select: text;
     }
 
-    /* 隱藏卷軸但保留捲動能力 */
+    /* 隱藏橫向卷軸但保留順暢滑動 */
     .no-scrollbar::-webkit-scrollbar {
       display: none;
     }
@@ -69,13 +69,13 @@
     }
 
     /* 念珠點擊波紋動畫 */
-    @keyframes rippleEffect {
+    @keyframes rippleOut {
       0% {
-        transform: scale(0.85);
-        opacity: 0.65;
+        transform: scale(0.84);
+        opacity: 0.72;
       }
       100% {
-        transform: scale(1.45);
+        transform: scale(1.38);
         opacity: 0;
       }
     }
@@ -85,573 +85,555 @@
       inset: 0;
       border-radius: 9999px;
       pointer-events: none;
-      animation: rippleEffect 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      animation: rippleOut 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
 
-    /* 念珠旋轉微動畫 */
+    /* 念珠環旋轉過渡效果 */
     .bead-ring {
-      transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+      transition: transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+      transform-origin: 50% 50%;
     }
 
-    /* 底部安全區域適配 */
     .pb-safe {
-      padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+      padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
     }
     .pt-safe {
-      padding-top: max(0.75rem, env(safe-area-inset-top));
+      padding-top: max(0.45rem, env(safe-area-inset-top));
+    }
+
+    /* 針對較矮手機螢幕自動微調念珠尺寸，確保一屏完整免捲動 */
+    @media (max-height: 700px) {
+      #bigBeadBtn {
+        width: 156px !important;
+        height: 156px !important;
+      }
+      #beadCenterChantName {
+        font-size: 1.2rem !important;
+      }
     }
   </style>
 </head>
-<body class="bg-zen-lightBg text-stone-800 dark:bg-zen-darkBg dark:text-stone-100 transition-colors duration-200 min-h-screen flex flex-col">
+<body class="bg-zen-lightBg text-stone-800 dark:bg-zen-darkBg dark:text-stone-100 transition-colors duration-200 h-[100dvh] flex flex-col overflow-hidden">
 
-  <!-- ==================== 頂部狀態列 ==================== -->
-  <header class="sticky top-0 z-30 bg-zen-lightBg/95 dark:bg-zen-darkBg/95 backdrop-blur-md border-b border-zen-lightBorder dark:border-zen-darkBorder pt-safe px-4 py-2.5">
-    <div class="max-w-lg mx-auto flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2">
-        <span class="text-xl" aria-hidden="true">🪷</span>
-        <div>
-          <h1 class="font-serif font-bold text-lg tracking-wide text-zen-lightAccent dark:text-zen-darkAccent leading-tight">念佛號計數器</h1>
-          <p id="saveStatusText" class="text-[11px] text-stone-500 dark:text-stone-400 flex items-center gap-1">
-            <span class="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-            <span>已自動儲存於本機</span>
-          </p>
-        </div>
+  <!-- ==================== 1. 頂部標題列 ==================== -->
+  <header class="shrink-0 bg-zen-lightBg/95 dark:bg-zen-darkBg/95 border-b border-zen-lightBorder dark:border-zen-darkBorder pt-safe px-3 py-2">
+    <div class="max-w-lg mx-auto flex items-center justify-between gap-1.5">
+      <!-- 左側完整標題：在任何手機寬度下皆完整顯示不截斷 -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        <span class="text-lg sm:text-xl leading-none" aria-hidden="true">🪷</span>
+        <h1 class="font-serif font-bold text-base sm:text-xl tracking-tight text-zen-lightAccent dark:text-zen-darkAccent whitespace-nowrap">
+          念佛號計數器
+        </h1>
       </div>
 
-      <!-- 快捷控制：音效 / 震動 / 深淺色模式 -->
-      <div class="flex items-center gap-1.5">
-        <!-- 音效切換 -->
-        <button id="soundToggleBtn" type="button" title="切換回饋音效"
-          class="px-2.5 py-2 rounded-xl text-xs font-medium bg-zen-lightCard dark:bg-zen-darkCard border border-zen-lightBorder dark:border-zen-darkBorder active:scale-95 transition flex items-center gap-1">
+      <!-- 右側狀態與快捷切換鈕 -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        <!-- 已存指示 -->
+        <span id="saveIndicator" title="已自動儲存於手機本機"
+          class="inline-flex items-center gap-1 text-[11px] px-1.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-bold whitespace-nowrap">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>已存
+        </span>
+
+        <!-- 音效切換鈕（木魚 / 引磬 / 靜音） -->
+        <button id="soundToggleBtn" type="button" title="切換音效（木魚 / 引磬 / 靜音）"
+          class="px-2 py-1.5 rounded-xl text-xs font-bold bg-zen-lightCard dark:bg-zen-darkCard border border-zen-lightBorder dark:border-zen-darkBorder active:scale-95 transition flex items-center gap-1 whitespace-nowrap">
           <span id="soundIcon">🪵</span>
-          <span id="soundLabel" class="hidden sm:inline">木魚</span>
+          <span id="soundLabel">木魚</span>
         </button>
 
-        <!-- 震動切換 -->
-        <button id="vibrateToggleBtn" type="button" title="開關觸覺震動"
-          class="p-2 rounded-xl text-xs font-medium bg-zen-lightCard dark:bg-zen-darkCard border border-zen-lightBorder dark:border-zen-darkBorder active:scale-95 transition">
-          <span id="vibrateIcon">📳</span>
+        <!-- 震動切換鈕（開啟：雙側波紋圖示 + 金色高亮框線；關閉：變暗 + 禁用斜線） -->
+        <button id="vibrateToggleBtn" type="button" aria-pressed="true" title="開關觸覺震動"
+          class="p-1.5 rounded-xl border transition-all active:scale-95 flex items-center justify-center">
+          <!-- 開啟狀態 SVG：手機本體 + 雙側震動波紋 -->
+          <svg id="vibrateOnSvg" class="w-4 h-4 text-zen-lightAccent dark:text-zen-darkAccent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="8" y="3" width="8" height="18" rx="2" />
+            <path d="M4.5 7.5c-1 1.5-1 7.5 0 9" />
+            <path d="M2 9.5c-.6 1.2-.6 3.8 0 5" />
+            <path d="M19.5 7.5c1 1.5 1 7.5 0 9" />
+            <path d="M22 9.5c.6 1.2.6 3.8 0 5" />
+          </svg>
+          <!-- 關閉狀態 SVG：變暗手機 + 禁用斜線 -->
+          <svg id="vibrateOffSvg" class="hidden w-4 h-4 text-stone-400 dark:text-stone-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="8" y="3" width="8" height="18" rx="2" />
+            <line x1="3" y1="3" x2="21" y2="21" />
+          </svg>
         </button>
 
-        <!-- 深色 / 淺色切換 -->
+        <!-- 深色 / 淺色主題切換鈕 -->
         <button id="themeToggleBtn" type="button" title="切換護眼深色 / 宣紙淺色"
-          class="p-2 rounded-xl text-xs font-medium bg-zen-lightCard dark:bg-zen-darkCard border border-zen-lightBorder dark:border-zen-darkBorder active:scale-95 transition">
+          class="p-1.5 rounded-xl text-xs bg-zen-lightCard dark:bg-zen-darkCard border border-zen-lightBorder dark:border-zen-darkBorder active:scale-95 transition">
           <span id="themeIcon">☀️</span>
         </button>
       </div>
     </div>
   </header>
 
-  <!-- ==================== 主內容區域 ==================== -->
-  <main class="flex-1 max-w-lg w-full mx-auto px-4 pt-3 pb-28 overflow-x-hidden">
+  <!-- ==================== 2. 主畫面容器（一屏免捲動 100dvh） ==================== -->
+  <main class="flex-1 min-h-0 max-w-lg w-full mx-auto px-3.5 py-2 flex flex-col">
 
-    <!-- ==================== 分頁 1：日常計數 ==================== -->
-    <section id="tab-counter" class="space-y-3.5">
+    <!-- ==================== 分頁 1：念佛計數主頁 ==================== -->
+    <section id="tab-counter" class="flex-1 min-h-0 flex flex-col justify-between gap-2">
 
-      <!-- 日期選擇器卡片 -->
-      <div class="bg-zen-lightCard dark:bg-zen-darkCard border border-zen-lightBorder dark:border-zen-darkBorder rounded-2xl p-2.5 shadow-sm">
-        <div class="flex items-center justify-between gap-1.5">
+      <!-- 日期選擇區 + 佛號橫向滑動膠囊列 -->
+      <div class="shrink-0 space-y-2">
+        <!-- 日期選擇列（◀ / YYYY/MM/DD + 今天標記 / ▶） -->
+        <div class="bg-zen-lightCard dark:bg-zen-darkCard border border-zen-lightBorder dark:border-zen-darkBorder rounded-xl px-2 py-1.5 flex items-center justify-between gap-1">
           <button id="prevDateBtn" type="button" aria-label="前一天"
-            class="p-2.5 rounded-xl bg-stone-100 dark:bg-stone-800/80 hover:bg-stone-200 dark:hover:bg-stone-700 active:scale-95 transition text-stone-700 dark:text-stone-200 font-bold">
+            class="w-9 h-9 rounded-lg bg-stone-100 dark:bg-stone-800 active:scale-95 transition font-bold text-sm flex items-center justify-center shrink-0">
             ◀
           </button>
 
-          <div class="flex-1 flex items-center justify-center gap-2">
-            <input type="date" id="selectedDateInput"
-              class="bg-transparent font-bold text-base sm:text-lg text-center text-stone-800 dark:text-stone-100 focus:outline-none cursor-pointer" />
-            <span id="dateBadge" class="text-xs px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300 font-medium">
+          <!-- 點擊整塊中間日期列即可開啟原生日期選擇器 -->
+          <div id="datePickerTrigger" class="relative flex-1 flex items-center justify-center gap-1.5 min-w-0 cursor-pointer py-1">
+            <span id="formattedDateDisplay" class="font-bold text-base sm:text-lg text-stone-900 dark:text-stone-100 tabular-nums tracking-wide">
+              2026/11/28
+            </span>
+            <span id="dateBadge" class="text-xs px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300 font-bold shrink-0">
               今天
             </span>
+            <button id="jumpTodayBtn" type="button"
+              class="hidden relative z-20 text-xs px-2 py-0.5 rounded-lg bg-zen-lightAccent dark:bg-zen-darkAccent text-white dark:text-stone-950 font-bold active:scale-95 shrink-0">
+              回今天
+            </button>
+            <!-- 隱藏原生 date input 覆蓋於日期文字區域，確保手機點擊順暢喚起系統日曆 -->
+            <input type="date" id="selectedDateInput" aria-label="選擇日期"
+              class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" />
           </div>
 
           <button id="nextDateBtn" type="button" aria-label="後一天"
-            class="p-2.5 rounded-xl bg-stone-100 dark:bg-stone-800/80 hover:bg-stone-200 dark:hover:bg-stone-700 active:scale-95 transition text-stone-700 dark:text-stone-200 font-bold">
+            class="w-9 h-9 rounded-lg bg-stone-100 dark:bg-stone-800 active:scale-95 transition font-bold text-sm flex items-center justify-center shrink-0">
             ▶
           </button>
         </div>
-        <div id="todayJumpWrap" class="hidden mt-2 pt-2 border-t border-zen-lightBorder dark:border-zen-darkBorder flex justify-between items-center text-xs">
-          <span class="text-amber-700 dark:text-amber-400">目前正在檢視／補登非今日紀錄</span>
-          <button id="jumpTodayBtn" type="button" class="px-2.5 py-1 rounded-lg bg-zen-lightAccent dark:bg-zen-darkAccent text-white dark:text-stone-900 font-bold active:scale-95">
-            回到今天
-          </button>
-        </div>
-      </div>
 
-      <!-- 佛號切換橫向滾動列 + 下拉選單 -->
-      <div class="space-y-2">
-        <div class="flex items-center justify-between">
-          <label for="chantSelect" class="text-xs font-medium text-stone-500 dark:text-stone-400">選擇念誦佛號</label>
-          <button type="button" onclick="switchTab('manage')" class="text-xs text-zen-lightAccent dark:text-zen-darkAccent font-medium hover:underline">
-            + 新增或管理佛號
-          </button>
-        </div>
-
-        <!-- 快捷膠囊選單（單手拇指滑動切換） -->
-        <div id="chantPillsContainer" class="flex gap-2 overflow-x-auto no-scrollbar py-0.5">
+        <!-- 佛號橫向滑動膠囊列（純佛號名稱 + 最右側「＋新增」彈窗按鈕） -->
+        <div id="chantPillsContainer" role="tablist" aria-label="選擇佛號"
+          class="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5 px-0.5">
           <!-- 由 JS 動態生成 -->
         </div>
-
-        <!-- 完整下拉選單（當佛號較多時方便快速跳選） -->
-        <select id="chantSelect" class="w-full rounded-xl px-3.5 py-2.5 text-base font-bold bg-zen-lightCard dark:bg-zen-darkCard border border-zen-lightBorder dark:border-zen-darkBorder text-stone-800 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-amber-500/50">
-          <!-- 由 JS 動態生成 -->
-        </select>
       </div>
 
-      <!-- 數據看板：當日該佛號 / 該佛號歷史累計 / 當日全部總計 -->
-      <div class="grid grid-cols-3 gap-2">
-        <div class="col-span-2 bg-zen-lightCard dark:bg-zen-darkCard border border-zen-lightBorder dark:border-zen-darkBorder rounded-2xl p-3.5 shadow-sm flex flex-col justify-between">
-          <div class="flex items-center justify-between">
-            <span class="text-xs text-stone-500 dark:text-stone-400">此日此佛號數量</span>
-            <span id="activeChantShortName" class="text-xs font-medium text-zen-lightAccent dark:text-zen-darkAccent truncate max-w-[110px]">阿彌陀佛</span>
-          </div>
-          <div id="currentDayChantCount" class="text-4xl sm:text-5xl font-bold tracking-tight text-stone-900 dark:text-white my-1 tabular-nums">
+      <!-- 雙欄累計看板（左：選定日期次數；右：此佛號總累計） -->
+      <div class="shrink-0 grid grid-cols-2 gap-2.5">
+        <div class="bg-zen-lightCard dark:bg-zen-darkCard border border-zen-lightBorder dark:border-zen-darkBorder rounded-2xl px-3.5 py-2.5 flex flex-col justify-between shadow-xs">
+          <span class="text-xs font-bold text-stone-500 dark:text-stone-400 whitespace-nowrap">選定日期次數</span>
+          <div id="currentDayChantCount" class="text-3xl sm:text-4xl font-black tracking-tight text-stone-900 dark:text-white leading-tight tabular-nums mt-1">
             0
-          </div>
-          <div class="text-xs text-stone-500 dark:text-stone-400 flex items-center justify-between">
-            <span>此佛號歷史總累計</span>
-            <span id="currentChantTotalCount" class="font-bold text-zen-lightAccent dark:text-zen-darkAccent tabular-nums">0</span>
           </div>
         </div>
 
-        <div class="bg-zen-lightCard dark:bg-zen-darkCard border border-zen-lightBorder dark:border-zen-darkBorder rounded-2xl p-3.5 shadow-sm flex flex-col justify-between">
-          <span class="text-xs text-stone-500 dark:text-stone-400">此日全部總計</span>
-          <div id="currentDayAllCount" class="text-2xl sm:text-3xl font-bold text-stone-800 dark:text-stone-100 my-1 tabular-nums">
+        <div class="bg-zen-lightCard dark:bg-zen-darkCard border border-zen-lightBorder dark:border-zen-darkBorder rounded-2xl px-3.5 py-2.5 flex flex-col justify-between shadow-xs">
+          <span class="text-xs font-bold text-stone-500 dark:text-stone-400 whitespace-nowrap">此佛號總累計</span>
+          <div id="currentChantTotalCount" class="text-3xl sm:text-4xl font-black tracking-tight text-zen-lightAccent dark:text-zen-darkAccent leading-tight tabular-nums mt-1">
             0
           </div>
-          <span class="text-[11px] text-stone-400 dark:text-stone-500">所有佛號合計</span>
         </div>
       </div>
 
-      <!-- 中央大型觸控念珠計數區 -->
-      <div class="flex flex-col items-center justify-center py-2">
+      <!-- 中央大念珠圓鈕（僅顯示佛號大字體，無下方小標籤；切換佛號或歸零時母珠自動回正至 0°） -->
+      <div class="flex-1 min-h-0 flex items-center justify-center py-1">
         <button id="bigBeadBtn" type="button" aria-label="點擊念佛計數加一"
-          class="relative w-48 h-48 sm:w-52 sm:h-52 rounded-full bg-gradient-to-b from-amber-50 to-amber-100/80 dark:from-[#292520] dark:to-[#1B1814] border-4 border-zen-lightAccent/40 dark:border-zen-darkAccent/40 shadow-lg active:scale-95 transition-transform duration-100 flex flex-col items-center justify-center overflow-hidden group">
+          class="relative w-[184px] h-[184px] sm:w-[200px] sm:h-[200px] rounded-full bg-gradient-to-b from-amber-50 via-amber-100/90 to-amber-200/70 dark:from-[#2C2721] dark:via-[#211D18] dark:to-[#171410] border-4 border-zen-lightAccent/50 dark:border-zen-darkAccent/50 shadow-[0_8px_24px_rgba(0,0,0,0.24)] active:scale-95 transition-transform duration-100 flex items-center justify-center overflow-visible">
 
-          <!-- 外圈裝飾念珠點 SVG -->
-          <svg id="beadRingSvg" viewBox="0 0 200 200" class="bead-ring absolute inset-1.5 w-[calc(100%-12px)] h-[calc(100%-12px)] pointer-events-none opacity-65">
-            <circle cx="100" cy="100" r="88" fill="none" stroke="currentColor" stroke-width="6" stroke-dasharray="2 13.35" stroke-linecap="round" class="text-zen-lightAccent dark:text-zen-darkAccent" />
+          <!-- 立體念珠珠粒與頂部母珠（佛頭）SVG：共 27 顆小珠 + 1 顆頂部母珠，每顆珠距 = 13.33° -->
+          <svg id="beadRingSvg" viewBox="0 0 200 200" class="bead-ring absolute -inset-2 w-[calc(100%+16px)] h-[calc(100%+16px)] pointer-events-none">
+            <defs>
+              <radialGradient id="beadGrad" cx="35%" cy="30%" r="70%">
+                <stop offset="0%" stop-color="#F8DC9F" />
+                <stop offset="55%" stop-color="#C89346" />
+                <stop offset="100%" stop-color="#6F4616" />
+              </radialGradient>
+              <radialGradient id="guruBeadGrad" cx="35%" cy="30%" r="70%">
+                <stop offset="0%" stop-color="#FFF2CC" />
+                <stop offset="50%" stop-color="#E5B25D" />
+                <stop offset="100%" stop-color="#8A5619" />
+              </radialGradient>
+            </defs>
+            <!-- 細串珠線 -->
+            <circle cx="100" cy="100" r="90" fill="none" stroke="#B88742" stroke-opacity="0.35" stroke-width="2" />
+            <!-- 珠粒群組由 JS 精準產生 27 顆環繞珠粒 -->
+            <g id="beadParticlesGroup"></g>
+            <!-- 12 點鐘方向母珠（佛頭與佛塔） -->
+            <g id="guruBeadGroup">
+              <circle cx="100" cy="10" r="8.5" fill="url(#guruBeadGrad)" stroke="#FFF8E7" stroke-width="1.2" />
+              <polygon points="95.5,2.5 104.5,2.5 101.8,-3.5 98.2,-3.5" fill="#E5B25D" />
+            </g>
           </svg>
 
-          <!-- 波紋容器 -->
-          <div id="rippleContainer" class="absolute inset-0 pointer-events-none"></div>
+          <!-- 點擊波紋擴散容器 -->
+          <div id="rippleContainer" class="absolute inset-0 rounded-full overflow-hidden pointer-events-none"></div>
 
-          <span class="font-serif text-xl sm:text-2xl font-bold text-zen-lightAccent dark:text-zen-darkAccent px-4 text-center leading-snug line-clamp-2 z-10" id="beadCenterChantName">
+          <!-- 當前選中佛號大字體置中顯示 -->
+          <span id="beadCenterChantName"
+            class="font-serif text-2xl sm:text-[26px] font-bold text-zen-lightAccent dark:text-zen-darkAccent px-5 text-center leading-snug line-clamp-2 z-10">
             南無阿彌陀佛
           </span>
-          <span class="mt-1.5 text-sm font-bold px-3 py-0.5 rounded-full bg-zen-lightAccent/15 dark:bg-zen-darkAccent/20 text-zen-lightAccent dark:text-zen-darkAccent z-10">
-            輕觸 +1
-          </span>
         </button>
       </div>
 
-      <!-- 快捷累加按鈕列 (+1, +7, +10, +21, +108) -->
-      <div class="grid grid-cols-5 gap-2">
-        <button type="button" data-add="1" class="quick-add-btn py-3.5 rounded-2xl font-bold text-base bg-zen-lightCard dark:bg-zen-darkCard border border-zen-lightBorder dark:border-zen-darkBorder hover:border-amber-500 active:scale-95 transition shadow-sm tabular-nums">
-          +1
-        </button>
-        <button type="button" data-add="7" class="quick-add-btn py-3.5 rounded-2xl font-bold text-base bg-zen-lightCard dark:bg-zen-darkCard border border-zen-lightBorder dark:border-zen-darkBorder hover:border-amber-500 active:scale-95 transition shadow-sm tabular-nums">
-          +7
-        </button>
-        <button type="button" data-add="10" class="quick-add-btn py-3.5 rounded-2xl font-bold text-base bg-zen-lightCard dark:bg-zen-darkCard border border-zen-lightBorder dark:border-zen-darkBorder hover:border-amber-500 active:scale-95 transition shadow-sm tabular-nums">
-          +10
-        </button>
-        <button type="button" data-add="21" class="quick-add-btn py-3.5 rounded-2xl font-bold text-base bg-zen-lightCard dark:bg-zen-darkCard border border-zen-lightBorder dark:border-zen-darkBorder hover:border-amber-500 active:scale-95 transition shadow-sm tabular-nums">
-          +21
-        </button>
-        <button type="button" data-add="108" class="quick-add-btn py-3.5 rounded-2xl font-bold text-base bg-amber-600/15 dark:bg-zen-darkAccent/20 text-zen-lightAccent dark:text-zen-darkAccent border border-zen-lightAccent/40 dark:border-zen-darkAccent/40 active:scale-95 transition shadow-sm tabular-nums">
-          +108
-        </button>
-      </div>
+      <!-- 底部三顆功能按鈕列（-1 微調 / 輸入數量 / 歸零） -->
+      <div class="shrink-0 pb-1">
+        <div class="grid grid-cols-3 gap-2">
+          <button id="minusOneBtn" type="button"
+            class="py-3 px-2 rounded-xl text-sm sm:text-base font-bold bg-zen-lightCard dark:bg-zen-darkCard border border-zen-lightBorder dark:border-zen-darkBorder text-stone-700 dark:text-stone-200 active:scale-95 transition">
+            -1 微調
+          </button>
 
-      <!-- 輔助工具列：-1 微調 / 直接輸入數字 / 歸零防呆 -->
-      <div class="grid grid-cols-3 gap-2 pt-1">
-        <button id="minusOneBtn" type="button"
-          class="py-3 px-2 rounded-2xl text-sm font-medium bg-zen-lightCard dark:bg-zen-darkCard border border-zen-lightBorder dark:border-zen-darkBorder text-stone-600 dark:text-stone-300 active:scale-95 transition flex items-center justify-center gap-1">
-          <span>-1 微調</span>
-        </button>
+          <button id="openManualInputBtn" type="button"
+            class="py-3 px-2 rounded-xl text-sm sm:text-base font-bold bg-zen-lightCard dark:bg-zen-darkCard border border-zen-lightBorder dark:border-zen-darkBorder text-zen-lightAccent dark:text-zen-darkAccent active:scale-95 transition">
+            ⌨️ 輸入數量
+          </button>
 
-        <button id="openManualInputBtn" type="button"
-          class="py-3 px-2 rounded-2xl text-sm font-bold bg-zen-lightCard dark:bg-zen-darkCard border border-zen-lightBorder dark:border-zen-darkBorder text-zen-lightAccent dark:text-zen-darkAccent active:scale-95 transition flex items-center justify-center gap-1">
-          <span>⌨️ 輸入數字</span>
-        </button>
-
-        <button id="openResetModalBtn" type="button"
-          class="py-3 px-2 rounded-2xl text-sm font-medium bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 text-rose-700 dark:text-rose-300 active:scale-95 transition flex items-center justify-center gap-1">
-          <span>↺ 歸零</span>
-        </button>
+          <button id="openResetModalBtn" type="button"
+            class="py-3 px-2 rounded-xl text-sm sm:text-base font-bold bg-rose-50 dark:bg-rose-950/45 border border-rose-200 dark:border-rose-900/70 text-rose-700 dark:text-rose-300 active:scale-95 transition">
+            ↺ 歸零
+          </button>
+        </div>
       </div>
     </section>
 
-    <!-- ==================== 分頁 2：多維度統計報表 ==================== -->
-    <section id="tab-stats" class="hidden space-y-4">
-      <div class="flex items-center justify-between">
-        <h2 class="font-serif text-xl font-bold text-stone-800 dark:text-stone-100">功課統計與紀錄</h2>
-        <span id="totalDaysBadge" class="text-xs px-2.5 py-1 rounded-full bg-zen-lightCard dark:bg-zen-darkCard border border-zen-lightBorder dark:border-zen-darkBorder text-stone-600 dark:text-stone-300">
+    <!-- ==================== 分頁 2：累計統計報表 ==================== -->
+    <section id="tab-stats" class="hidden flex-1 min-h-0 overflow-y-auto no-scrollbar space-y-3.5 pb-4">
+      <div class="flex items-center justify-between pt-1">
+        <h2 class="font-serif text-xl font-bold">功課累計統計</h2>
+        <span id="totalDaysBadge" class="text-xs sm:text-sm px-3 py-1 rounded-full bg-zen-lightCard dark:bg-zen-darkCard border border-zen-lightBorder dark:border-zen-darkBorder font-bold">
           累計修行 0 天
         </span>
       </div>
 
-      <!-- 維度切換按鈕列 -->
-      <div class="grid grid-cols-4 gap-1.5 p-1 rounded-2xl bg-stone-200/70 dark:bg-stone-800/80">
-        <button type="button" data-stat-range="all" class="stat-range-btn py-2 rounded-xl text-xs font-bold bg-white dark:bg-zen-darkCard text-zen-lightAccent dark:text-zen-darkAccent shadow-sm transition">
+      <!-- 統計維度切換 -->
+      <div class="grid grid-cols-4 gap-1.5 p-1 rounded-2xl bg-stone-200/80 dark:bg-stone-800/80">
+        <button type="button" data-stat-range="all" class="stat-range-btn py-2 rounded-xl text-xs sm:text-sm font-bold bg-white dark:bg-zen-darkCard text-zen-lightAccent dark:text-zen-darkAccent shadow-xs">
           歷史總計
         </button>
-        <button type="button" data-stat-range="day" class="stat-range-btn py-2 rounded-xl text-xs font-medium text-stone-600 dark:text-stone-300 transition">
+        <button type="button" data-stat-range="day" class="stat-range-btn py-2 rounded-xl text-xs sm:text-sm font-medium text-stone-600 dark:text-stone-300">
           選定單日
         </button>
-        <button type="button" data-stat-range="week" class="stat-range-btn py-2 rounded-xl text-xs font-medium text-stone-600 dark:text-stone-300 transition">
+        <button type="button" data-stat-range="week" class="stat-range-btn py-2 rounded-xl text-xs sm:text-sm font-medium text-stone-600 dark:text-stone-300">
           本週累計
         </button>
-        <button type="button" data-stat-range="month" class="stat-range-btn py-2 rounded-xl text-xs font-medium text-stone-600 dark:text-stone-300 transition">
+        <button type="button" data-stat-range="month" class="stat-range-btn py-2 rounded-xl text-xs sm:text-sm font-medium text-stone-600 dark:text-stone-300">
           本月累計
         </button>
       </div>
 
-      <!-- 自訂日期區間查詢 -->
-      <div class="bg-zen-lightCard dark:bg-zen-darkCard border border-zen-lightBorder dark:border-zen-darkBorder rounded-2xl p-3.5 space-y-2.5">
+      <!-- 自訂起訖日期區間 -->
+      <div class="bg-zen-lightCard dark:bg-zen-darkCard border border-zen-lightBorder dark:border-zen-darkBorder rounded-2xl p-3 space-y-2">
         <div class="flex items-center justify-between">
-          <span class="text-xs font-bold text-stone-600 dark:text-stone-300">📅 自訂日期區間統計</span>
-          <button type="button" id="applyCustomRangeBtn" class="text-xs px-3 py-1 rounded-lg bg-zen-lightAccent dark:bg-zen-darkAccent text-white dark:text-stone-900 font-bold active:scale-95">
+          <span class="text-xs sm:text-sm font-bold">📅 自訂日期區間查詢</span>
+          <button type="button" id="applyCustomRangeBtn" class="text-xs sm:text-sm px-3 py-1 rounded-lg bg-zen-lightAccent dark:bg-zen-darkAccent text-white dark:text-stone-900 font-bold active:scale-95">
             查詢區間
           </button>
         </div>
         <div class="grid grid-cols-2 gap-2">
-          <div>
-            <label class="block text-[11px] text-stone-500 mb-1">起始日期</label>
-            <input type="date" id="statStartDate" class="w-full px-2.5 py-2 rounded-xl text-sm bg-stone-100 dark:bg-stone-800 border border-zen-lightBorder dark:border-zen-darkBorder" />
-          </div>
-          <div>
-            <label class="block text-[11px] text-stone-500 mb-1">結束日期</label>
-            <input type="date" id="statEndDate" class="w-full px-2.5 py-2 rounded-xl text-sm bg-stone-100 dark:bg-stone-800 border border-zen-lightBorder dark:border-zen-darkBorder" />
-          </div>
+          <input type="date" id="statStartDate" aria-label="起始日期" class="w-full px-2.5 py-2 rounded-xl text-sm font-bold bg-stone-100 dark:bg-stone-800 border border-zen-lightBorder dark:border-zen-darkBorder" />
+          <input type="date" id="statEndDate" aria-label="結束日期" class="w-full px-2.5 py-2 rounded-xl text-sm font-bold bg-stone-100 dark:bg-stone-800 border border-zen-lightBorder dark:border-zen-darkBorder" />
         </div>
       </div>
 
-      <!-- 區間總和卡片與各佛號佔比條 -->
-      <div class="bg-zen-lightCard dark:bg-zen-darkCard border border-zen-lightBorder dark:border-zen-darkBorder rounded-2xl p-4 shadow-sm space-y-3">
-        <div class="flex items-baseline justify-between border-b border-zen-lightBorder dark:border-zen-darkBorder pb-3">
+      <!-- 區間總計與各佛號佔比 -->
+      <div class="bg-zen-lightCard dark:bg-zen-darkCard border border-zen-lightBorder dark:border-zen-darkBorder rounded-2xl p-4 space-y-3">
+        <div class="flex items-baseline justify-between border-b border-zen-lightBorder dark:border-zen-darkBorder pb-2.5">
           <div>
-            <p id="statRangeTitle" class="text-xs text-stone-500 dark:text-stone-400">全部歷史總累計</p>
-            <p id="statRangeSubtitle" class="text-[11px] text-stone-400 mt-0.5">含使用中與已封存佛號</p>
+            <p id="statRangeTitle" class="text-sm font-bold">全部歷史總累計</p>
+            <p id="statRangeSubtitle" class="text-xs text-stone-500 dark:text-stone-400">所有紀錄日期加總</p>
           </div>
           <div class="text-right">
-            <span id="statGrandTotal" class="text-3xl font-bold text-zen-lightAccent dark:text-zen-darkAccent tabular-nums">0</span>
-            <span class="text-xs text-stone-500 ml-1">聲</span>
+            <span id="statGrandTotal" class="text-3xl font-black text-zen-lightAccent dark:text-zen-darkAccent tabular-nums">0</span>
+            <span class="text-sm text-stone-500 ml-1">聲</span>
           </div>
         </div>
-
-        <div id="statBreakdownList" class="space-y-3">
-          <!-- 由 JS 動態生成各佛號數量與進度條 -->
-        </div>
+        <div id="statBreakdownList" class="space-y-3"></div>
       </div>
 
-      <!-- 近期每日紀錄明細（可點選跳轉修改或刪除） -->
+      <!-- 每日歷史紀錄明細 -->
       <div class="space-y-2">
         <div class="flex items-center justify-between">
-          <h3 class="text-sm font-bold text-stone-700 dark:text-stone-200">每日歷史紀錄明細</h3>
-          <span class="text-xs text-stone-400">點擊日期可前往修改</span>
+          <h3 class="text-base font-bold">每日歷史紀錄明細</h3>
+          <span class="text-xs text-stone-400">可前往修改或刪除該日紀錄</span>
         </div>
-        <div id="dailyHistoryList" class="space-y-2">
-          <!-- 由 JS 動態生成 -->
-        </div>
+        <div id="dailyHistoryList" class="space-y-2"></div>
       </div>
     </section>
 
-    <!-- ==================== 分頁 3：佛號項目管理 ==================== -->
-    <section id="tab-manage" class="hidden space-y-4">
-      <div>
-        <h2 class="font-serif text-xl font-bold text-stone-800 dark:text-stone-100">佛號項目管理</h2>
-        <p class="text-xs text-stone-500 dark:text-stone-400 mt-0.5">可新增自訂佛號、調整日常顯示順序，或封存不常用項目（歷史數據仍會保留）。</p>
-      </div>
-
-      <!-- 新增佛號表單 -->
-      <form id="addChantForm" class="bg-zen-lightCard dark:bg-zen-darkCard border border-zen-lightBorder dark:border-zen-darkBorder rounded-2xl p-3.5 flex gap-2">
-        <input type="text" id="newChantNameInput" maxlength="30" placeholder="輸入新佛號或聖號名稱..."
-          class="flex-1 px-3.5 py-2.5 rounded-xl text-base bg-stone-100 dark:bg-stone-800 border border-zen-lightBorder dark:border-zen-darkBorder focus:outline-none focus:ring-2 focus:ring-amber-500/50" required />
-        <button type="submit"
-          class="px-4 py-2.5 rounded-xl bg-zen-lightAccent dark:bg-zen-darkAccent text-white dark:text-stone-900 font-bold text-sm active:scale-95 transition whitespace-nowrap">
-          + 新增
-        </button>
-      </form>
-
-      <!-- 使用中的佛號清單 -->
-      <div class="space-y-2">
-        <h3 class="text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">日常使用中佛號（可排序 / 改名 / 封存）</h3>
-        <div id="activeChantManageList" class="space-y-2">
-          <!-- 由 JS 動態生成 -->
+    <!-- ==================== 分頁 3：管理與備份 ==================== -->
+    <section id="tab-manage-backup" class="hidden flex-1 min-h-0 overflow-y-auto no-scrollbar space-y-4 pb-4">
+      <!-- 區塊一：佛號項目管理 -->
+      <div class="space-y-3 pt-1">
+        <div>
+          <h2 class="font-serif text-xl font-bold">佛號項目管理</h2>
+          <p class="text-xs sm:text-sm text-stone-500 dark:text-stone-400 mt-0.5">新增佛號、上下調整順序、重新命名或封存（封存後仍保留歷史統計）。</p>
         </div>
-      </div>
 
-      <!-- 已封存的佛號清單 -->
-      <div id="archivedChantSection" class="space-y-2 pt-2 hidden">
-        <h3 class="text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">已封存佛號（不顯示於計數選單，保留歷史累計）</h3>
-        <div id="archivedChantManageList" class="space-y-2">
-          <!-- 由 JS 動態生成 -->
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== 分頁 4：資料備份與 PWA 設定 ==================== -->
-    <section id="tab-backup" class="hidden space-y-4">
-      <div>
-        <h2 class="font-serif text-xl font-bold text-stone-800 dark:text-stone-100">資料匯出備份與設定</h2>
-        <p class="text-xs text-stone-500 dark:text-stone-400 mt-0.5">資料皆儲存於您的手機瀏覽器本機，建議定期匯出備份以防清除快取或換機。</p>
-      </div>
-
-      <!-- 匯出資料卡片 -->
-      <div class="bg-zen-lightCard dark:bg-zen-darkCard border border-zen-lightBorder dark:border-zen-darkBorder rounded-2xl p-4 space-y-3">
-        <h3 class="font-bold text-base flex items-center gap-2">
-          <span>📤</span>
-          <span>匯出修行紀錄</span>
-        </h3>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <button id="exportCsvBtn" type="button"
-            class="p-3.5 rounded-xl bg-emerald-600/15 dark:bg-emerald-500/15 border border-emerald-600/30 text-emerald-800 dark:text-emerald-300 font-bold text-sm flex flex-col items-start gap-1 active:scale-95 transition">
-            <span>匯出 CSV 試算表 (Excel)</span>
-            <span class="text-[11px] font-normal opacity-80">含日期、佛號、數量，Excel 開啟不亂碼</span>
+        <form id="addChantForm" class="bg-zen-lightCard dark:bg-zen-darkCard border border-zen-lightBorder dark:border-zen-darkBorder rounded-2xl p-3 flex gap-2">
+          <input type="text" id="newChantNameInput" maxlength="30" placeholder="輸入新佛號或聖號名稱..."
+            class="flex-1 px-3.5 py-2.5 rounded-xl text-base font-medium bg-stone-100 dark:bg-stone-800 border border-zen-lightBorder dark:border-zen-darkBorder focus:outline-none" required />
+          <button type="submit"
+            class="px-4 py-2.5 rounded-xl bg-zen-lightAccent dark:bg-zen-darkAccent text-white dark:text-stone-900 font-bold text-base active:scale-95 whitespace-nowrap">
+            + 新增
           </button>
+        </form>
 
-          <button id="exportJsonBtn" type="button"
-            class="p-3.5 rounded-xl bg-amber-600/15 dark:bg-zen-darkAccent/15 border border-zen-lightAccent/30 dark:border-zen-darkAccent/30 text-zen-lightAccent dark:text-zen-darkAccent font-bold text-sm flex flex-col items-start gap-1 active:scale-95 transition">
-            <span>匯出 JSON 完整備份檔</span>
-            <span class="text-[11px] font-normal opacity-80">含排序、封存設定與全部歷史，供換機還原</span>
-          </button>
+        <div class="space-y-2">
+          <h3 class="text-xs sm:text-sm font-bold text-stone-500 dark:text-stone-400">日常使用中佛號</h3>
+          <div id="activeChantManageList" class="space-y-2"></div>
+        </div>
+
+        <div id="archivedChantSection" class="space-y-2 pt-1 hidden">
+          <h3 class="text-xs sm:text-sm font-bold text-stone-500 dark:text-stone-400">已封存佛號（不顯示於選單，保留歷史統計）</h3>
+          <div id="archivedChantManageList" class="space-y-2"></div>
         </div>
       </div>
 
-      <!-- 匯入還原卡片 -->
-      <div class="bg-zen-lightCard dark:bg-zen-darkCard border border-zen-lightBorder dark:border-zen-darkBorder rounded-2xl p-4 space-y-3">
-        <h3 class="font-bold text-base flex items-center gap-2">
-          <span>📥</span>
-          <span>匯入還原 JSON 備份</span>
-        </h3>
-        <p class="text-xs text-stone-500 dark:text-stone-400">
-          選擇先前匯出的 <code class="px-1 py-0.5 rounded bg-stone-200 dark:bg-stone-800">.json</code> 備份檔案，系統將讓您選擇「覆蓋還原」或「合併匯入」。
-        </p>
-        <label class="block w-full py-3 px-4 rounded-xl border-2 border-dashed border-zen-lightAccent/50 dark:border-zen-darkAccent/50 text-center text-sm font-bold text-zen-lightAccent dark:text-zen-darkAccent cursor-pointer hover:bg-amber-500/5 active:scale-95 transition">
-          <span>📂 選擇手機中的 JSON 備份檔案</span>
-          <input type="file" id="importJsonInput" accept=".json,application/json" class="hidden" />
-        </label>
-      </div>
+      <hr class="border-zen-lightBorder dark:border-zen-darkBorder" />
 
-      <!-- 回饋偏好設定 -->
-      <div class="bg-zen-lightCard dark:bg-zen-darkCard border border-zen-lightBorder dark:border-zen-darkBorder rounded-2xl p-4 space-y-3">
-        <h3 class="font-bold text-base">🔔 觸覺與音效回饋設定</h3>
-        <div class="flex items-center justify-between py-1">
-          <div>
-            <p class="text-sm font-medium">計數音效模式</p>
-            <p class="text-xs text-stone-500">免外部音檔，離線合成清淨法器聲響</p>
+      <!-- 區塊二：資料匯出與還原 -->
+      <div class="space-y-3">
+        <div>
+          <h2 class="font-serif text-xl font-bold">資料匯出與還原</h2>
+          <p class="text-xs sm:text-sm text-stone-500 dark:text-stone-400 mt-0.5">資料皆自動儲存於手機本機，建議定期匯出備份以防清除快取或換機。</p>
+        </div>
+
+        <div class="bg-zen-lightCard dark:bg-zen-darkCard border border-zen-lightBorder dark:border-zen-darkBorder rounded-2xl p-4 space-y-3">
+          <h3 class="font-bold text-base">📤 匯出修行紀錄</h3>
+          <div class="grid grid-cols-1 gap-2.5">
+            <button id="exportCsvBtn" type="button"
+              class="p-3.5 rounded-xl bg-emerald-600/15 border border-emerald-600/35 text-emerald-800 dark:text-emerald-300 font-bold text-base text-left active:scale-95 transition">
+              <div>匯出 CSV 試算表（Excel 可直接開啟）</div>
+              <div class="text-xs font-normal opacity-85 mt-0.5">含日期、佛號名稱與當日念誦數量（UTF-8 BOM 防亂碼）</div>
+            </button>
+
+            <button id="exportJsonBtn" type="button"
+              class="p-3.5 rounded-xl bg-amber-600/15 dark:bg-zen-darkAccent/15 border border-zen-lightAccent/35 dark:border-zen-darkAccent/35 text-zen-lightAccent dark:text-zen-darkAccent font-bold text-base text-left active:scale-95 transition">
+              <div>匯出 JSON 完整備份檔</div>
+              <div class="text-xs font-normal opacity-85 mt-0.5">包含全部歷史紀錄、排序與封存設定，供換機還原</div>
+            </button>
           </div>
-          <select id="soundModeSelect" class="px-3 py-2 rounded-xl text-sm font-bold bg-stone-100 dark:bg-stone-800 border border-zen-lightBorder dark:border-zen-darkBorder">
-            <option value="woodblock">🪵 柔和木魚聲</option>
-            <option value="bell">🔔 清脆引磬聲</option>
-            <option value="mute">🔇 靜音模式</option>
-          </select>
         </div>
-        <div class="flex items-center justify-between py-1 border-t border-zen-lightBorder dark:border-zen-darkBorder pt-3">
-          <div>
-            <p class="text-sm font-medium">觸覺微震動回饋</p>
-            <p class="text-xs text-stone-500">點擊計數時給予輕微震動確認（視手機支援）</p>
-          </div>
-          <input type="checkbox" id="vibrateCheckbox" class="w-5 h-5 accent-amber-600 rounded cursor-pointer" />
-        </div>
-      </div>
 
-      <!-- 加到手機主畫面 (PWA) 教學 -->
-      <div class="bg-zen-lightCard dark:bg-zen-darkCard border border-zen-lightBorder dark:border-zen-darkBorder rounded-2xl p-4 space-y-2.5 text-xs leading-relaxed text-stone-600 dark:text-stone-300">
-        <div class="flex items-center justify-between">
-          <h3 class="font-bold text-sm text-stone-800 dark:text-stone-100">📱 如何加到手機主畫面（像 App 一樣使用）</h3>
-          <span id="pwaStatusBadge" class="px-2 py-0.5 rounded-full text-[11px] bg-stone-200 dark:bg-stone-800">網頁模式</span>
+        <div class="bg-zen-lightCard dark:bg-zen-darkCard border border-zen-lightBorder dark:border-zen-darkBorder rounded-2xl p-4 space-y-2.5">
+          <h3 class="font-bold text-base">📥 匯入還原 JSON 備份</h3>
+          <label class="block w-full py-3.5 px-4 rounded-xl border-2 border-dashed border-zen-lightAccent/50 dark:border-zen-darkAccent/50 text-center text-base font-bold text-zen-lightAccent dark:text-zen-darkAccent cursor-pointer active:scale-95 transition">
+            <span>📂 選擇手機中的 JSON 備份檔</span>
+            <input type="file" id="importJsonInput" accept=".json,application/json" class="hidden" />
+          </label>
         </div>
-        <ul class="space-y-1.5 list-disc pl-4">
-          <li><strong>iPhone (Safari)：</strong>點擊底部工具列的「分享」圖示 <span class="inline-block px-1.5 py-0.2 bg-stone-200 dark:bg-stone-800 rounded">⍐</span> → 往下滑選擇<strong>「加入主畫面」</strong>即可。</li>
-          <li><strong>Android (Chrome)：</strong>點擊右上角「⋮」選單 → 選擇<strong>「加到主畫面」</strong>或<strong>「安裝應用程式」</strong>。</li>
-          <li><strong>離線使用：</strong>若透過 HTTPS 或本機伺服器開啟，首次載入後即使飛航模式或無網路也能離線記數。</li>
-        </ul>
+
+        <!-- 音效與震動詳細設定 -->
+        <div class="bg-zen-lightCard dark:bg-zen-darkCard border border-zen-lightBorder dark:border-zen-darkBorder rounded-2xl p-4 space-y-3">
+          <h3 class="font-bold text-base">🔔 音效與震動設定</h3>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-sm sm:text-base font-medium">計數法器音效</span>
+            <div class="flex gap-1.5">
+              <button type="button" data-sound-choice="woodblock" class="sound-choice-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold border border-zen-lightBorder dark:border-zen-darkBorder">🪵 木魚</button>
+              <button type="button" data-sound-choice="bell" class="sound-choice-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold border border-zen-lightBorder dark:border-zen-darkBorder">🔔 引磬</button>
+              <button type="button" data-sound-choice="mute" class="sound-choice-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold border border-zen-lightBorder dark:border-zen-darkBorder">🔇 靜音</button>
+            </div>
+          </div>
+          <div class="flex items-center justify-between border-t border-zen-lightBorder dark:border-zen-darkBorder pt-3">
+            <span class="text-sm sm:text-base font-medium">點擊微震動回饋</span>
+            <input type="checkbox" id="vibrateCheckbox" class="w-5 h-5 accent-amber-600 rounded cursor-pointer" />
+          </div>
+        </div>
+
+        <!-- PWA 加到桌面提示 -->
+        <div class="bg-zen-lightCard dark:bg-zen-darkCard border border-zen-lightBorder dark:border-zen-darkBorder rounded-2xl p-4 space-y-1.5 text-xs sm:text-sm text-stone-600 dark:text-stone-300">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-base text-stone-800 dark:text-stone-100">📱 加到手機桌面</h3>
+            <span id="pwaStatusBadge" class="px-2 py-0.5 rounded-full text-xs bg-stone-200 dark:bg-stone-800">網頁模式</span>
+          </div>
+          <p><strong>iPhone (Safari)：</strong>點下方「分享 ⍐」→「加入主畫面」。</p>
+          <p><strong>Android (Chrome)：</strong>點右上角「⋮」→「加到主畫面」。</p>
+        </div>
       </div>
     </section>
 
   </main>
 
-  <!-- ==================== 底部固定導覽列（單手拇指友善） ==================== -->
-  <nav class="fixed bottom-0 inset-x-0 z-30 bg-zen-lightCard/95 dark:bg-zen-darkCard/95 backdrop-blur-md border-t border-zen-lightBorder dark:border-zen-darkBorder pb-safe">
-    <div class="max-w-lg mx-auto grid grid-cols-4 gap-1 px-2 pt-1.5">
-      <button type="button" data-nav="counter" class="nav-btn py-2 rounded-xl flex flex-col items-center justify-center gap-0.5 text-zen-lightAccent dark:text-zen-darkAccent font-bold">
+  <!-- ==================== 3. 底部固定三頁導覽列 ==================== -->
+  <nav class="shrink-0 bg-zen-lightCard/95 dark:bg-zen-darkCard/95 border-t border-zen-lightBorder dark:border-zen-darkBorder pb-safe">
+    <div class="max-w-lg mx-auto grid grid-cols-3 gap-1 px-2 pt-1">
+      <button type="button" data-nav="counter" class="nav-btn py-1.5 rounded-xl flex flex-col items-center justify-center gap-0.5 text-zen-lightAccent dark:text-zen-darkAccent font-bold">
         <span class="text-xl leading-none">📿</span>
-        <span class="text-[11px]">念佛計數</span>
+        <span class="text-xs sm:text-sm">計數</span>
       </button>
-      <button type="button" data-nav="stats" class="nav-btn py-2 rounded-xl flex flex-col items-center justify-center gap-0.5 text-stone-500 dark:text-stone-400 font-medium">
+      <button type="button" data-nav="stats" class="nav-btn py-1.5 rounded-xl flex flex-col items-center justify-center gap-0.5 text-stone-500 dark:text-stone-400 font-medium">
         <span class="text-xl leading-none">📊</span>
-        <span class="text-[11px]">累計統計</span>
+        <span class="text-xs sm:text-sm">累計統計</span>
       </button>
-      <button type="button" data-nav="manage" class="nav-btn py-2 rounded-xl flex flex-col items-center justify-center gap-0.5 text-stone-500 dark:text-stone-400 font-medium">
+      <button type="button" data-nav="manage-backup" class="nav-btn py-1.5 rounded-xl flex flex-col items-center justify-center gap-0.5 text-stone-500 dark:text-stone-400 font-medium">
         <span class="text-xl leading-none">🪷</span>
-        <span class="text-[11px]">佛號管理</span>
-      </button>
-      <button type="button" data-nav="backup" class="nav-btn py-2 rounded-xl flex flex-col items-center justify-center gap-0.5 text-stone-500 dark:text-stone-400 font-medium">
-        <span class="text-xl leading-none">💾</span>
-        <span class="text-[11px]">匯出備份</span>
+        <span class="text-xs sm:text-sm">管理與備份</span>
       </button>
     </div>
   </nav>
 
-  <!-- ==================== 彈窗 1：直接輸入數字 Modal ==================== -->
-  <div id="manualInputModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs p-4">
+  <!-- ==================== 彈窗 1：手動輸入數量（累加 / 覆蓋設定） ==================== -->
+  <div id="manualInputModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/60 p-4">
     <div class="w-full max-w-md bg-zen-lightCard dark:bg-zen-darkCard border border-zen-lightBorder dark:border-zen-darkBorder rounded-3xl p-5 shadow-2xl space-y-4">
       <div class="flex items-center justify-between">
-        <h3 class="font-serif text-lg font-bold">輸入佛號數量</h3>
-        <button type="button" onclick="closeModal('manualInputModal')" class="p-1.5 rounded-full text-stone-400 hover:text-stone-600 text-lg">✕</button>
+        <h3 class="font-serif text-xl font-bold">輸入佛號數量</h3>
+        <button type="button" onclick="closeModal('manualInputModal')" class="p-1.5 text-stone-400 text-xl">✕</button>
       </div>
 
-      <p class="text-xs text-stone-500 dark:text-stone-400">
-        日期：<strong id="manualModalDate" class="text-stone-800 dark:text-stone-200"></strong> ｜ 佛號：<strong id="manualModalChant" class="text-zen-lightAccent dark:text-zen-darkAccent"></strong>
+      <p class="text-sm text-stone-600 dark:text-stone-300">
+        日期：<strong id="manualModalDate"></strong> ｜ 佛號：<strong id="manualModalChant" class="text-zen-lightAccent dark:text-zen-darkAccent"></strong>
       </p>
 
-      <!-- 模式選擇：累加 vs 直接設定 -->
       <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-stone-100 dark:bg-stone-800">
-        <button type="button" id="modeAddBtn" class="py-2 rounded-lg text-xs font-bold bg-white dark:bg-zen-darkCard text-zen-lightAccent dark:text-zen-darkAccent shadow-xs">
-          ➕ 累加至目前數量
+        <button type="button" id="modeAddBtn" class="py-2.5 rounded-lg text-sm font-bold bg-white dark:bg-zen-darkCard text-zen-lightAccent dark:text-zen-darkAccent shadow-xs">
+          ➕ 累加至該日次數
         </button>
-        <button type="button" id="modeSetBtn" class="py-2 rounded-lg text-xs font-medium text-stone-600 dark:text-stone-300">
-          ✏️ 直接設為指定數
+        <button type="button" id="modeSetBtn" class="py-2.5 rounded-lg text-sm font-medium text-stone-600 dark:text-stone-300">
+          ✏️ 覆蓋設定該日次數
         </button>
       </div>
 
-      <div>
-        <input type="number" id="manualNumberField" inputmode="numeric" min="0" max="9999999" placeholder="請輸入數量（例如 500 或 1080）"
-          class="w-full text-center text-3xl font-bold py-3.5 px-4 rounded-2xl bg-stone-100 dark:bg-stone-800 border border-zen-lightBorder dark:border-zen-darkBorder focus:outline-none focus:ring-2 focus:ring-amber-500" />
-      </div>
+      <input type="number" id="manualNumberField" inputmode="numeric" min="0" max="99999999" placeholder="輸入數量（如 500 或 1080）"
+        class="w-full text-center text-3xl font-black py-3.5 px-4 rounded-2xl bg-stone-100 dark:bg-stone-800 border border-zen-lightBorder dark:border-zen-darkBorder focus:outline-none" />
 
-      <div class="grid grid-cols-2 gap-2.5 pt-1">
-        <button type="button" onclick="closeModal('manualInputModal')" class="py-3 rounded-xl font-medium bg-stone-200 dark:bg-stone-800 text-stone-700 dark:text-stone-300">
+      <div class="grid grid-cols-2 gap-2.5">
+        <button type="button" onclick="closeModal('manualInputModal')" class="py-3 rounded-xl text-base font-bold bg-stone-200 dark:bg-stone-800">
           取消
         </button>
-        <button type="button" id="confirmManualInputBtn" class="py-3 rounded-xl font-bold bg-zen-lightAccent dark:bg-zen-darkAccent text-white dark:text-stone-900">
+        <button type="button" id="confirmManualInputBtn" class="py-3 rounded-xl text-base font-bold bg-zen-lightAccent dark:bg-zen-darkAccent text-white dark:text-stone-900">
           確定儲存
         </button>
       </div>
     </div>
   </div>
 
-  <!-- ==================== 彈窗 2：歸零防呆二次確認 Modal ==================== -->
-  <div id="resetConfirmModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs p-4">
+  <!-- ==================== 彈窗 2：歸零二次確認 ==================== -->
+  <div id="resetConfirmModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/60 p-4">
     <div class="w-full max-w-md bg-zen-lightCard dark:bg-zen-darkCard border border-zen-lightBorder dark:border-zen-darkBorder rounded-3xl p-5 shadow-2xl space-y-4">
       <div class="flex items-center justify-between">
-        <h3 class="font-serif text-lg font-bold text-rose-600 dark:text-rose-400">⚠️ 歸零確認（防誤觸）</h3>
-        <button type="button" onclick="closeModal('resetConfirmModal')" class="p-1.5 rounded-full text-stone-400 text-lg">✕</button>
+        <h3 class="font-serif text-xl font-bold text-rose-600 dark:text-rose-400">⚠️ 歸零確認</h3>
+        <button type="button" onclick="closeModal('resetConfirmModal')" class="p-1.5 text-stone-400 text-xl">✕</button>
       </div>
 
-      <p class="text-sm text-stone-600 dark:text-stone-300 leading-relaxed">
-        請選擇您要歸零 <strong id="resetModalDateText" class="underline"></strong> 的哪一項紀錄？此操作將使該日對應數量變為 0。
+      <p class="text-sm sm:text-base text-stone-600 dark:text-stone-300">
+        請選擇要歸零 <strong id="resetModalDateText" class="underline"></strong> 的哪一項紀錄？
       </p>
 
       <div class="space-y-2.5">
-        <label class="flex items-start gap-3 p-3.5 rounded-2xl border border-zen-lightBorder dark:border-zen-darkBorder cursor-pointer hover:bg-stone-100/60 dark:hover:bg-stone-800/60">
-          <input type="radio" name="resetScope" value="single" checked class="mt-1 accent-rose-600 w-4 h-4" />
+        <label class="flex items-start gap-3 p-3.5 rounded-2xl border border-zen-lightBorder dark:border-zen-darkBorder cursor-pointer">
+          <input type="radio" name="resetScope" value="single" checked class="mt-1 accent-rose-600 w-5 h-5" />
           <div>
-            <div class="font-bold text-sm">僅歸零「目前選定佛號」</div>
-            <div class="text-xs text-stone-500 mt-0.5">只清除 <span id="resetSingleChantName" class="font-bold text-zen-lightAccent dark:text-zen-darkAccent"></span> 在此日的數量</div>
+            <div class="font-bold text-base">僅歸零此日目前佛號</div>
+            <div class="text-xs sm:text-sm text-stone-500 mt-0.5">只將 <span id="resetSingleChantName" class="font-bold text-zen-lightAccent dark:text-zen-darkAccent"></span> 在此日設為 0</div>
           </div>
         </label>
 
-        <label class="flex items-start gap-3 p-3.5 rounded-2xl border border-rose-200 dark:border-rose-900/50 bg-rose-50/40 dark:bg-rose-950/20 cursor-pointer">
-          <input type="radio" name="resetScope" value="all" class="mt-1 accent-rose-600 w-4 h-4" />
+        <label class="flex items-start gap-3 p-3.5 rounded-2xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/40 dark:bg-rose-950/20 cursor-pointer">
+          <input type="radio" name="resetScope" value="all" class="mt-1 accent-rose-600 w-5 h-5" />
           <div>
-            <div class="font-bold text-sm text-rose-700 dark:text-rose-300">歸零「此日期的全部佛號」</div>
-            <div class="text-xs text-stone-500 mt-0.5">清除此日期所有佛號的計數紀錄（不影響其他日期）</div>
+            <div class="font-bold text-base text-rose-700 dark:text-rose-300">歸零此日全部佛號</div>
+            <div class="text-xs sm:text-sm text-stone-500 mt-0.5">清除此日期所有佛號計數（不影響其他日期）</div>
           </div>
         </label>
       </div>
 
-      <div class="grid grid-cols-2 gap-2.5 pt-2">
-        <button type="button" onclick="closeModal('resetConfirmModal')" class="py-3 rounded-xl font-medium bg-stone-200 dark:bg-stone-800 text-stone-700 dark:text-stone-300">
-          取消返回
-        </button>
-        <button type="button" id="executeResetBtn" class="py-3 rounded-xl font-bold bg-rose-600 text-white active:scale-95">
-          確認執行歸零
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ==================== 彈窗 3：重新命名佛號 Modal ==================== -->
-  <div id="renameChantModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-    <div class="w-full max-w-md bg-zen-lightCard dark:bg-zen-darkCard border border-zen-lightBorder dark:border-zen-darkBorder rounded-3xl p-5 shadow-2xl space-y-4">
-      <div class="flex items-center justify-between">
-        <h3 class="font-serif text-lg font-bold">修改佛號名稱</h3>
-        <button type="button" onclick="closeModal('renameChantModal')" class="p-1.5 rounded-full text-stone-400 text-lg">✕</button>
-      </div>
-      <p class="text-xs text-stone-500">修改名稱後，此佛號過去的所有歷史累計數據都會完整保留。</p>
-      <input type="text" id="renameChantInput" maxlength="30" class="w-full px-3.5 py-3 rounded-xl text-base font-bold bg-stone-100 dark:bg-stone-800 border border-zen-lightBorder dark:border-zen-darkBorder" />
       <div class="grid grid-cols-2 gap-2.5">
-        <button type="button" onclick="closeModal('renameChantModal')" class="py-3 rounded-xl font-medium bg-stone-200 dark:bg-stone-800">取消</button>
-        <button type="button" id="confirmRenameBtn" class="py-3 rounded-xl font-bold bg-zen-lightAccent dark:bg-zen-darkAccent text-white dark:text-stone-900">儲存名稱</button>
+        <button type="button" onclick="closeModal('resetConfirmModal')" class="py-3 rounded-xl text-base font-bold bg-stone-200 dark:bg-stone-800">
+          取消
+        </button>
+        <button type="button" id="executeResetBtn" class="py-3 rounded-xl text-base font-bold bg-rose-600 text-white active:scale-95">
+          確認歸零
+        </button>
       </div>
     </div>
   </div>
 
-  <!-- ==================== 彈窗 4：匯入 JSON 備份確認 Modal ==================== -->
-  <div id="importConfirmModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs p-4">
+  <!-- ==================== 彈窗 3：修改佛號名稱 ==================== -->
+  <div id="renameChantModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/60 p-4">
     <div class="w-full max-w-md bg-zen-lightCard dark:bg-zen-darkCard border border-zen-lightBorder dark:border-zen-darkBorder rounded-3xl p-5 shadow-2xl space-y-4">
       <div class="flex items-center justify-between">
-        <h3 class="font-serif text-lg font-bold">確認匯入還原資料</h3>
-        <button type="button" onclick="closeModal('importConfirmModal')" class="p-1.5 rounded-full text-stone-400 text-lg">✕</button>
+        <h3 class="font-serif text-xl font-bold">修改佛號名稱</h3>
+        <button type="button" onclick="closeModal('renameChantModal')" class="p-1.5 text-stone-400 text-xl">✕</button>
+      </div>
+      <input type="text" id="renameChantInput" maxlength="30" class="w-full px-3.5 py-3 rounded-xl text-lg font-bold bg-stone-100 dark:bg-stone-800 border border-zen-lightBorder dark:border-zen-darkBorder" />
+      <div class="grid grid-cols-2 gap-2.5">
+        <button type="button" onclick="closeModal('renameChantModal')" class="py-3 rounded-xl text-base font-bold bg-stone-200 dark:bg-stone-800">取消</button>
+        <button type="button" id="confirmRenameBtn" class="py-3 rounded-xl text-base font-bold bg-zen-lightAccent dark:bg-zen-darkAccent text-white dark:text-stone-900">儲存名稱</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 彈窗 4：匯入 JSON 備份確認 ==================== -->
+  <div id="importConfirmModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/60 p-4">
+    <div class="w-full max-w-md bg-zen-lightCard dark:bg-zen-darkCard border border-zen-lightBorder dark:border-zen-darkBorder rounded-3xl p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-serif text-xl font-bold">確認匯入還原</h3>
+        <button type="button" onclick="closeModal('importConfirmModal')" class="p-1.5 text-stone-400 text-xl">✕</button>
       </div>
 
-      <div id="importSummaryBox" class="p-3 rounded-2xl bg-stone-100 dark:bg-stone-800 text-xs space-y-1 text-stone-700 dark:text-stone-300">
-        <!-- 動態顯示備份檔摘要 -->
-      </div>
+      <div id="importSummaryBox" class="p-3 rounded-2xl bg-stone-100 dark:bg-stone-800 text-sm space-y-1"></div>
 
       <div class="space-y-2">
         <label class="flex items-start gap-3 p-3 rounded-2xl border border-zen-lightBorder dark:border-zen-darkBorder cursor-pointer">
-          <input type="radio" name="importMode" value="merge" checked class="mt-1 accent-amber-600 w-4 h-4" />
+          <input type="radio" name="importMode" value="merge" checked class="mt-1 accent-amber-600 w-5 h-5" />
           <div>
-            <div class="font-bold text-sm">合併匯入（安全推薦）</div>
-            <div class="text-xs text-stone-500">保留現有資料，將備份中的佛號加入並取各日較高數值（或補齊缺漏日期）</div>
+            <div class="font-bold text-base">合併匯入（安全推薦）</div>
+            <div class="text-xs sm:text-sm text-stone-500">保留現有資料，補齊備份中的項目與較高數值</div>
           </div>
         </label>
 
         <label class="flex items-start gap-3 p-3 rounded-2xl border border-rose-200 dark:border-rose-900/50 cursor-pointer">
-          <input type="radio" name="importMode" value="overwrite" class="mt-1 accent-rose-600 w-4 h-4" />
+          <input type="radio" name="importMode" value="overwrite" class="mt-1 accent-rose-600 w-5 h-5" />
           <div>
-            <div class="font-bold text-sm text-rose-700 dark:text-rose-300">完全覆蓋還原</div>
-            <div class="text-xs text-stone-500">清空目前手機上的全部紀錄，完全替換為此備份檔內容</div>
+            <div class="font-bold text-base text-rose-700 dark:text-rose-300">完全覆蓋還原</div>
+            <div class="text-xs sm:text-sm text-stone-500">清空現有紀錄並完全替換為備份檔內容</div>
           </div>
         </label>
       </div>
 
       <div class="grid grid-cols-2 gap-2.5">
-        <button type="button" onclick="closeModal('importConfirmModal')" class="py-3 rounded-xl font-medium bg-stone-200 dark:bg-stone-800">取消</button>
-        <button type="button" id="executeImportBtn" class="py-3 rounded-xl font-bold bg-zen-lightAccent dark:bg-zen-darkAccent text-white dark:text-stone-900">確認匯入</button>
+        <button type="button" onclick="closeModal('importConfirmModal')" class="py-3 rounded-xl text-base font-bold bg-stone-200 dark:bg-stone-800">取消</button>
+        <button type="button" id="executeImportBtn" class="py-3 rounded-xl text-base font-bold bg-zen-lightAccent dark:bg-zen-darkAccent text-white dark:text-stone-900">確認匯入</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 彈窗 5：快速新增佛號 Modal（點擊「＋新增」膠囊開啟） ==================== -->
+  <div id="quickAddChantModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/60 p-4">
+    <div class="w-full max-w-md bg-zen-lightCard dark:bg-zen-darkCard border border-zen-lightBorder dark:border-zen-darkBorder rounded-3xl p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-serif text-xl font-bold">新增佛號或聖號</h3>
+        <button type="button" onclick="closeModal('quickAddChantModal')" class="p-1.5 text-stone-400 text-xl">✕</button>
+      </div>
+      <p class="text-xs sm:text-sm text-stone-500 dark:text-stone-400">新增後將自動選取該佛號，並將念珠母珠歸位至正上方。</p>
+      <input type="text" id="quickAddChantInput" maxlength="30" placeholder="例如：南無本師釋迦牟尼佛"
+        class="w-full px-3.5 py-3 rounded-xl text-lg font-bold bg-stone-100 dark:bg-stone-800 border border-zen-lightBorder dark:border-zen-darkBorder focus:outline-none" />
+      <div class="grid grid-cols-2 gap-2.5">
+        <button type="button" onclick="closeModal('quickAddChantModal')" class="py-3 rounded-xl text-base font-bold bg-stone-200 dark:bg-stone-800">取消</button>
+        <button type="button" id="confirmQuickAddChantBtn" class="py-3 rounded-xl text-base font-bold bg-zen-lightAccent dark:bg-zen-darkAccent text-white dark:text-stone-900">確定新增</button>
       </div>
     </div>
   </div>
 
   <!-- ==================== 輕量提示 Toast ==================== -->
-  <div id="toastContainer" class="fixed top-16 inset-x-0 z-50 flex justify-center pointer-events-none px-4">
-    <div id="toastMessage" class="hidden px-4 py-2.5 rounded-2xl bg-stone-900/95 dark:bg-stone-100/95 text-white dark:text-stone-900 text-xs font-bold shadow-lg transition-all">
+  <div id="toastContainer" class="fixed top-14 inset-x-0 z-50 flex justify-center pointer-events-none px-4">
+    <div id="toastMessage" class="hidden max-w-sm text-center px-4 py-2 rounded-2xl bg-stone-900/95 dark:bg-stone-100/95 text-white dark:text-stone-900 text-xs sm:text-sm font-bold shadow-lg">
     </div>
   </div>
 
   <!-- ==================== 核心應用程式邏輯 ==================== -->
   <script>
     /**
-     * 1. PWA Manifest 與 Service Worker 動態註冊
-     *    讓單一 HTML 檔案也能具備安裝至主畫面與離線快取能力
+     * 1. PWA Manifest 與 Service Worker 離線快取註冊
      */
     (function setupPWA() {
       try {
-        // 內嵌 SVG 圖示轉 Data URI 供 Manifest 使用
         const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
           <rect width="512" height="512" rx="112" fill="#1E1C19"/>
-          <circle cx="256" cy="256" r="176" fill="none" stroke="#D4A359" stroke-width="18" stroke-dasharray="12 24" stroke-linecap="round"/>
-          <text x="256" y="286" font-size="160" text-anchor="middle" fill="#D4A359" font-family="serif">佛</text>
+          <circle cx="256" cy="256" r="176" fill="none" stroke="#D8A85C" stroke-width="18" stroke-dasharray="12 24" stroke-linecap="round"/>
+          <text x="256" y="290" font-size="168" text-anchor="middle" fill="#D8A85C" font-family="serif">佛</text>
         </svg>`;
         const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSvg);
 
         const manifestObj = {
           name: '念佛號計數器',
-          short_name: '念佛計數',
+          short_name: '念佛號計數器',
           description: '隨身清淨念佛號計數、多日累計與備份工具',
           start_url: './',
           display: 'standalone',
@@ -669,7 +651,6 @@
         manifestLink.href = URL.createObjectURL(manifestBlob);
         document.head.appendChild(manifestLink);
 
-        // 偵測是否已從主畫面獨立視窗開啟
         const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
         const pwaBadge = document.getElementById('pwaStatusBadge');
         if (pwaBadge && isStandalone) {
@@ -677,29 +658,21 @@
           pwaBadge.classList.add('text-emerald-600', 'dark:text-emerald-400', 'font-bold');
         }
 
-        // 在支援的協定下註冊離線快取 Service Worker
         if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
           const swCode = `
-            const CACHE_NAME = 'buddha-counter-v1';
-            self.addEventListener('install', (e) => {
-              self.skipWaiting();
-            });
-            self.addEventListener('activate', (e) => {
-              e.waitUntil(clients.claim());
-            });
+            const CACHE_NAME = 'buddha-counter-v4';
+            self.addEventListener('install', (e) => self.skipWaiting());
+            self.addEventListener('activate', (e) => e.waitUntil(clients.claim()));
             self.addEventListener('fetch', (e) => {
               if (e.request.method !== 'GET') return;
               e.respondWith(
                 caches.open(CACHE_NAME).then(async (cache) => {
                   try {
                     const fresh = await fetch(e.request);
-                    if (fresh && fresh.status === 200) {
-                      cache.put(e.request, fresh.clone());
-                    }
+                    if (fresh && fresh.status === 200) cache.put(e.request, fresh.clone());
                     return fresh;
                   } catch (err) {
-                    const cached = await cache.match(e.request);
-                    return cached || Response.error();
+                    return (await cache.match(e.request)) || Response.error();
                   }
                 })
               );
@@ -708,36 +681,30 @@
           const swBlob = new Blob([swCode], { type: 'application/javascript' });
           navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
         }
-      } catch (err) {
-        console.warn('PWA 初始化略過：', err);
-      }
+      } catch (err) {}
     })();
 
     /**
-     * 2. 應用程式狀態與 LocalStorage 儲存管理
+     * 2. LocalStorage 資料儲存與完整舊版相容（buddha_counter_v1）
      */
-    const STORAGE_KEY = 'buddha_chant_counter_data_v1';
+    const STORAGE_KEY = 'buddha_counter_v1';
+    const LEGACY_KEYS = ['buddha_chant_counter_data_v1'];
 
-    // 取得本地時區 YYYY-MM-DD
     function getLocalTodayStr() {
       const now = new Date();
-      const y = now.getFullYear();
-      const m = String(now.getMonth() + 1).padStart(2, '0');
-      const d = String(now.getDate()).padStart(2, '0');
-      return `${y}-${m}-${d}`;
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
     }
 
-    // 日期加減天數
+    function formatDisplayDate(dateStr) {
+      return String(dateStr || '').replace(/-/g, '/');
+    }
+
     function addDaysToDateStr(dateStr, deltaDays) {
       const [y, m, d] = dateStr.split('-').map(Number);
       const dt = new Date(y, m - 1, d + deltaDays);
-      const ny = dt.getFullYear();
-      const nm = String(dt.getMonth() + 1).padStart(2, '0');
-      const nd = String(dt.getDate()).padStart(2, '0');
-      return `${ny}-${nm}-${nd}`;
+      return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
     }
 
-    // 預設資料結構
     function createDefaultState() {
       return {
         chants: [
@@ -746,31 +713,32 @@
           { id: 'c_ksitigarbha', name: '南無地藏王菩薩', archived: false },
           { id: 'c_medicine', name: '南無藥師琉璃光如來', archived: false }
         ],
-        // records 格式: { "2026-11-27": { "c_amitabha": 108, "c_guanyin": 21 } }
         records: {},
         selectedChantId: 'c_amitabha',
         settings: {
-          theme: 'dark',        // 'dark' | 'light'
-          soundMode: 'woodblock', // 'woodblock' | 'bell' | 'mute'
+          theme: 'dark',
+          soundMode: 'woodblock',
           vibrate: true
         }
       };
     }
 
-    let appState = loadState();
-    let selectedDate = getLocalTodayStr();
-    let currentStatRange = 'all'; // 'all' | 'day' | 'week' | 'month' | 'custom'
-    let manualInputMode = 'add';  // 'add' | 'set'
-    let renamingChantId = null;
-    let pendingImportData = null;
-    let beadRotationDeg = 0;
-
     function loadState() {
+      const def = createDefaultState();
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return createDefaultState();
+        let raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          for (const legacyKey of LEGACY_KEYS) {
+            const legacyRaw = localStorage.getItem(legacyKey);
+            if (legacyRaw) {
+              raw = legacyRaw;
+              localStorage.setItem(STORAGE_KEY, legacyRaw);
+              break;
+            }
+          }
+        }
+        if (!raw) return def;
         const parsed = JSON.parse(raw);
-        const def = createDefaultState();
         return {
           chants: Array.isArray(parsed.chants) && parsed.chants.length > 0 ? parsed.chants : def.chants,
           records: parsed.records && typeof parsed.records === 'object' ? parsed.records : {},
@@ -778,41 +746,87 @@
           settings: { ...def.settings, ...(parsed.settings || {}) }
         };
       } catch (e) {
-        console.error('讀取存檔失敗，使用預設值', e);
-        return createDefaultState();
+        return def;
+      }
+    }
+
+    let appState = loadState();
+    let selectedDate = getLocalTodayStr();
+    let currentStatRange = 'all';
+    let manualInputMode = 'add';
+    let renamingChantId = null;
+    let pendingImportData = null;
+
+    // 念珠環珠粒設定：27 顆子珠 + 1 顆母珠 = 28 等分，每撥一顆珠角度 = 360 / 28
+    const TOTAL_BEADS = 28;
+    const BEAD_STEP_DEG = 360 / TOTAL_BEADS;
+    let beadRotationDeg = 0;
+
+    function buildBeadRingParticles() {
+      const group = document.getElementById('beadParticlesGroup');
+      if (!group) return;
+      group.innerHTML = '';
+      const cx = 100;
+      const cy = 100;
+      const radius = 90;
+
+      // index 0 保留給頂部 12 點鐘方向母珠（佛頭），繪製其餘 27 顆子珠
+      for (let i = 1; i < TOTAL_BEADS; i++) {
+        const angleRad = ((i * BEAD_STEP_DEG) - 90) * (Math.PI / 180);
+        const x = cx + radius * Math.cos(angleRad);
+        const y = cy + radius * Math.sin(angleRad);
+        const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        circle.setAttribute('cx', x.toFixed(2));
+        circle.setAttribute('cy', y.toFixed(2));
+        circle.setAttribute('r', '5.3');
+        circle.setAttribute('fill', 'url(#beadGrad)');
+        group.appendChild(circle);
+      }
+    }
+
+    /**
+     * 將念珠母珠平滑歸位至正上方（0° / 12 點鐘基準點）
+     */
+    function resetBeadToTop() {
+      beadRotationDeg = 0;
+      const ring = document.getElementById('beadRingSvg');
+      if (ring) {
+        ring.style.transform = 'rotate(0deg)';
       }
     }
 
     function saveState() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-        const statusEl = document.getElementById('saveStatusText');
-        if (statusEl) {
-          const now = new Date();
-          const hh = String(now.getHours()).padStart(2, '0');
-          const mm = String(now.getMinutes()).padStart(2, '0');
-          const ss = String(now.getSeconds()).padStart(2, '0');
-          statusEl.innerHTML = `<span class="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500"></span><span>已自動儲存 (${hh}:${mm}:${ss})</span>`;
+        const ind = document.getElementById('saveIndicator');
+        if (ind) {
+          ind.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>已存`;
         }
       } catch (e) {
-        showToast('⚠️ 儲存空間不足，請盡快匯出備份！');
+        showToast('⚠️ 本機儲存空間不足，請盡快匯出備份！');
       }
     }
 
     /**
-     * 3. Web Audio API 合成木魚與引磬音效 + 觸覺震動
+     * 3. 離線合成木魚與引磬音效 + 手機震動 API
      */
     let audioCtx = null;
 
-    function playFeedback(isMajor = false) {
-      // 1) 觸覺震動
-      if (appState.settings.vibrate && 'vibrate' in navigator) {
+    function triggerVibration(pattern = 22) {
+      if (!appState.settings.vibrate) return false;
+      if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
         try {
-          navigator.vibrate(isMajor ? [25, 30, 25] : 15);
-        } catch (e) {}
+          return navigator.vibrate(pattern);
+        } catch (e) {
+          return false;
+        }
       }
+      return false;
+    }
 
-      // 2) 音效合成
+    function playFeedback(isMajor = false) {
+      triggerVibration(isMajor ? [28, 35, 28] : 20);
+
       const mode = appState.settings.soundMode;
       if (mode === 'mute') return;
 
@@ -821,20 +835,17 @@
           const AudioContextClass = window.AudioContext || window.webkitAudioContext;
           audioCtx = new AudioContextClass();
         }
-        if (audioCtx.state === 'suspended') {
-          audioCtx.resume();
-        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
 
         const now = audioCtx.currentTime;
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
 
         if (mode === 'woodblock') {
-          // 柔和圓潤木魚聲
           osc.type = 'sine';
-          const baseFreq = isMajor ? 520 : 440;
-          osc.frequency.setValueAtTime(baseFreq, now);
-          osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.58, now + 0.09);
+          const freq = isMajor ? 520 : 440;
+          osc.frequency.setValueAtTime(freq, now);
+          osc.frequency.exponentialRampToValueAtTime(freq * 0.58, now + 0.09);
 
           gain.gain.setValueAtTime(0.001, now);
           gain.gain.linearRampToValueAtTime(0.28, now + 0.008);
@@ -845,9 +856,8 @@
           osc.start(now);
           osc.stop(now + 0.13);
         } else if (mode === 'bell') {
-          // 清脆引磬餘韻聲
           osc.type = 'sine';
-          const bellFreq = isMajor ? 1567.98 : 1318.51; // G6 / E6
+          const bellFreq = isMajor ? 1567.98 : 1318.51;
           osc.frequency.setValueAtTime(bellFreq, now);
 
           gain.gain.setValueAtTime(0.001, now);
@@ -859,13 +869,11 @@
           osc.start(now);
           osc.stop(now + 0.68);
         }
-      } catch (e) {
-        // 忽略自動播放政策限制錯誤
-      }
+      } catch (e) {}
     }
 
     /**
-     * 4. 核心計數資料存取與計算
+     * 4. 核心計數邏輯
      */
     function getActiveChants() {
       return appState.chants.filter(c => !c.archived);
@@ -874,7 +882,6 @@
     function ensureValidSelectedChant() {
       const actives = getActiveChants();
       if (actives.length === 0) {
-        // 若全部被封存，自動解封第一個或建立預設
         if (appState.chants.length > 0) {
           appState.chants[0].archived = false;
           appState.selectedChantId = appState.chants[0].id;
@@ -897,9 +904,7 @@
 
     function setCount(dateStr, chantId, value) {
       const safeVal = Math.max(0, Math.floor(Number(value) || 0));
-      if (!appState.records[dateStr]) {
-        appState.records[dateStr] = {};
-      }
+      if (!appState.records[dateStr]) appState.records[dateStr] = {};
       if (safeVal === 0) {
         delete appState.records[dateStr][chantId];
         if (Object.keys(appState.records[dateStr]).length === 0) {
@@ -914,18 +919,15 @@
     function addCount(delta) {
       ensureValidSelectedChant();
       const chantId = appState.selectedChantId;
-      const current = getCount(selectedDate, chantId);
-      const next = Math.max(0, current + delta);
+      const next = Math.max(0, getCount(selectedDate, chantId) + delta);
       setCount(selectedDate, chantId, next);
 
-      // 視覺波紋與念珠轉動
       if (delta > 0) {
-        triggerBeadVisual(delta >= 21);
-        playFeedback(delta >= 21);
+        triggerBeadVisual(delta > 1);
+        playFeedback(delta > 1);
       } else {
         playFeedback(false);
       }
-
       renderCounterView();
     }
 
@@ -944,176 +946,215 @@
     }
 
     /**
-     * 5. 畫面渲染：計數主頁
+     * 5. 渲染一屏主計數畫面
      */
-    function renderCounterView() {
+    function renderCounterView(scrollActivePillIntoView = false) {
       ensureValidSelectedChant();
       const actives = getActiveChants();
       const activeChant = actives.find(c => c.id === appState.selectedChantId) || actives[0];
 
-      // 日期列與是否為今天提示
-      const dateInput = document.getElementById('selectedDateInput');
-      dateInput.value = selectedDate;
-
       const todayStr = getLocalTodayStr();
+      // 若選定日期超過今天，自動修正為今天
+      if (selectedDate > todayStr) {
+        selectedDate = todayStr;
+      }
+
+      const dateInputEl = document.getElementById('selectedDateInput');
+      dateInputEl.max = todayStr;
+      dateInputEl.value = selectedDate;
+      document.getElementById('formattedDateDisplay').textContent = formatDisplayDate(selectedDate);
+
       const dateBadge = document.getElementById('dateBadge');
-      const todayJumpWrap = document.getElementById('todayJumpWrap');
+      const jumpTodayBtn = document.getElementById('jumpTodayBtn');
+      const nextDateBtn = document.getElementById('nextDateBtn');
 
       if (selectedDate === todayStr) {
         dateBadge.textContent = '今天';
-        dateBadge.className = 'text-xs px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300 font-bold';
-        todayJumpWrap.classList.add('hidden');
+        dateBadge.className = 'text-xs px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300 font-bold shrink-0';
+        jumpTodayBtn.classList.add('hidden');
+        // 已是今天時，停用「後一天」按鈕
+        nextDateBtn.disabled = true;
+        nextDateBtn.classList.add('opacity-35', 'cursor-not-allowed');
       } else {
         const diff = Math.round((new Date(selectedDate) - new Date(todayStr)) / 86400000);
-        dateBadge.textContent = diff === -1 ? '昨天' : diff === 1 ? '明天' : (diff < 0 ? `${Math.abs(diff)}天前` : `${diff}天後`);
-        dateBadge.className = 'text-xs px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300 font-bold';
-        todayJumpWrap.classList.remove('hidden');
+        dateBadge.textContent = diff === -1 ? '昨天' : `${Math.abs(diff)}天前`;
+        dateBadge.className = 'text-xs px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300 font-bold shrink-0';
+        jumpTodayBtn.classList.remove('hidden');
+        // 過去日期允許往後一天補登
+        nextDateBtn.disabled = false;
+        nextDateBtn.classList.remove('opacity-35', 'cursor-not-allowed');
       }
 
-      // 渲染佛號膠囊列與下拉選單
+      // 渲染橫向滑動佛號膠囊按鈕列（僅顯示純佛號名稱，移除數字）
       const pillsContainer = document.getElementById('chantPillsContainer');
-      const chantSelect = document.getElementById('chantSelect');
       pillsContainer.innerHTML = '';
-      chantSelect.innerHTML = '';
 
       actives.forEach(chant => {
         const isSelected = chant.id === activeChant.id;
-        const dayVal = getCount(selectedDate, chant.id);
 
-        // 膠囊按鈕
         const btn = document.createElement('button');
         btn.type = 'button';
+        btn.dataset.chantPillId = chant.id;
+        btn.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
         btn.className = isSelected
-          ? 'shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-zen-lightAccent dark:bg-zen-darkAccent text-white dark:text-stone-900 shadow-xs transition'
-          : 'shrink-0 px-3.5 py-2 rounded-xl text-xs font-medium bg-zen-lightCard dark:bg-zen-darkCard border border-zen-lightBorder dark:border-zen-darkBorder text-stone-700 dark:text-stone-300 transition';
-        btn.textContent = dayVal > 0 ? `${chant.name} (${dayVal.toLocaleString()})` : chant.name;
+          ? 'shrink-0 px-3.5 py-2 rounded-full text-sm sm:text-base font-extrabold bg-zen-lightAccent dark:bg-zen-darkAccent text-white dark:text-stone-950 shadow-sm ring-2 ring-zen-lightAccent/30 dark:ring-zen-darkAccent/40 active:scale-95 transition whitespace-nowrap'
+          : 'shrink-0 px-3.5 py-2 rounded-full text-sm sm:text-base font-medium bg-zen-lightCard dark:bg-zen-darkCard border border-zen-lightBorder dark:border-zen-darkBorder text-stone-700 dark:text-stone-300 hover:border-amber-500/50 active:scale-95 transition whitespace-nowrap';
+
+        btn.textContent = chant.name;
         btn.onclick = () => {
+          const isSwitching = appState.selectedChantId !== chant.id;
           appState.selectedChantId = chant.id;
           saveState();
-          renderCounterView();
+          // 切換佛號時，中央念珠母珠平滑歸位至正上方（0° / 12 點鐘）
+          if (isSwitching) {
+            resetBeadToTop();
+          }
+          renderCounterView(true);
         };
         pillsContainer.appendChild(btn);
-
-        // 下拉選項
-        const opt = document.createElement('option');
-        opt.value = chant.id;
-        opt.textContent = `${chant.name}${dayVal > 0 ? ` — 當日 ${dayVal.toLocaleString()}` : ''}`;
-        if (isSelected) opt.selected = true;
-        chantSelect.appendChild(opt);
       });
 
-      // 更新數字看板與中央念珠文字
-      const dayChantCount = getCount(selectedDate, activeChant.id);
-      const allTimeChantCount = getChantAllTimeTotal(activeChant.id);
-      const dayAllCount = getDayAllChantsTotal(selectedDate);
+      // 最右側「＋新增」按鈕（點擊開啟快速新增佛號彈窗）
+      const addPillBtn = document.createElement('button');
+      addPillBtn.type = 'button';
+      addPillBtn.className = 'shrink-0 px-3 py-2 rounded-full text-xs sm:text-sm font-bold border border-dashed border-zen-lightAccent/60 dark:border-zen-darkAccent/60 text-zen-lightAccent dark:text-zen-darkAccent bg-amber-500/5 active:scale-95 transition whitespace-nowrap';
+      addPillBtn.textContent = '＋新增';
+      addPillBtn.title = '快速新增佛號';
+      addPillBtn.onclick = () => {
+        const input = document.getElementById('quickAddChantInput');
+        if (input) input.value = '';
+        openModal('quickAddChantModal');
+        setTimeout(() => input && input.focus(), 80);
+      };
+      pillsContainer.appendChild(addPillBtn);
 
-      document.getElementById('activeChantShortName').textContent = activeChant.name;
+      if (scrollActivePillIntoView) {
+        const activeBtn = pillsContainer.querySelector(`[data-chant-pill-id="${activeChant.id}"]`);
+        if (activeBtn) {
+          activeBtn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        }
+      }
+
+      // 更新雙欄看板與中央念珠佛號文字
       document.getElementById('beadCenterChantName').textContent = activeChant.name;
-      document.getElementById('currentDayChantCount').textContent = dayChantCount.toLocaleString();
-      document.getElementById('currentChantTotalCount').textContent = allTimeChantCount.toLocaleString();
-      document.getElementById('currentDayAllCount').textContent = dayAllCount.toLocaleString();
+      document.getElementById('currentDayChantCount').textContent = getCount(selectedDate, activeChant.id).toLocaleString();
+      document.getElementById('currentChantTotalCount').textContent = getChantAllTimeTotal(activeChant.id).toLocaleString();
     }
 
     function triggerBeadVisual(isBig) {
-      // 念珠環旋轉
-      beadRotationDeg = (beadRotationDeg + (isBig ? 45 : 15)) % 3600;
+      // 順時針旋轉一顆珠距（或大幅撥動 3 顆珠距）
+      beadRotationDeg += isBig ? BEAD_STEP_DEG * 3 : BEAD_STEP_DEG;
       const ring = document.getElementById('beadRingSvg');
       if (ring) {
-        ring.style.transform = `rotate(${beadRotationDeg}deg)`;
+        ring.style.transform = `rotate(${beadRotationDeg.toFixed(2)}deg)`;
       }
 
-      // 波紋擴散
       const container = document.getElementById('rippleContainer');
       if (container) {
         const ripple = document.createElement('div');
         ripple.className = 'bead-ripple border-2 border-zen-lightAccent dark:border-zen-darkAccent';
         container.appendChild(ripple);
-        setTimeout(() => ripple.remove(), 600);
+        setTimeout(() => ripple.remove(), 550);
       }
     }
 
     /**
-     * 6. 畫面渲染：統計報表（歷史 / 單日 / 本週 / 本月 / 自訂區間）
+     * 6. 統計報表渲染（含歷史總計 / 單日 / 本週 / 本月 / 自訂區間 + 每日明細修改與刪除）
      */
     function getWeekStartEnd(baseDateStr) {
       const [y, m, d] = baseDateStr.split('-').map(Number);
       const dt = new Date(y, m - 1, d);
-      const dayOfWeek = dt.getDay(); // 0(日) ~ 6(六)
+      const dayOfWeek = dt.getDay();
       const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
       const start = addDaysToDateStr(baseDateStr, diffToMonday);
-      const end = addDaysToDateStr(start, 6);
-      return { start, end };
+      return { start, end: addDaysToDateStr(start, 6) };
     }
 
     function getMonthStartEnd(baseDateStr) {
       const [y, m] = baseDateStr.split('-').map(Number);
       const start = `${y}-${String(m).padStart(2, '0')}-01`;
       const lastDay = new Date(y, m, 0).getDate();
-      const end = `${y}-${String(m).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
-      return { start, end };
+      return { start, end: `${y}-${String(m).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}` };
     }
 
     function renderStatsView() {
+      const todayStr = getLocalTodayStr();
+      if (selectedDate > todayStr) {
+        selectedDate = todayStr;
+      }
       const allDates = Object.keys(appState.records).filter(d => getDayAllChantsTotal(d) > 0).sort((a, b) => b.localeCompare(a));
       document.getElementById('totalDaysBadge').textContent = `累計修行 ${allDates.length} 天`;
 
-      // 初始化自訂區間預設值
       const startInput = document.getElementById('statStartDate');
       const endInput = document.getElementById('statEndDate');
-      if (!startInput.value) {
-        startInput.value = allDates.length > 0 ? allDates[allDates.length - 1] : selectedDate;
-      }
-      if (!endInput.value) {
+      startInput.max = todayStr;
+      endInput.max = todayStr;
+
+      if (currentStatRange === 'day') {
+        // 選定單日模式：起訖日期同步為目前選定日期，並限制結束日期不早於開始日期且不晚於今天
+        startInput.value = selectedDate;
         endInput.value = selectedDate;
+        endInput.min = selectedDate;
+      } else {
+        if (!startInput.value || startInput.value > todayStr) {
+          startInput.value = allDates.length > 0 ? allDates[allDates.length - 1] : selectedDate;
+        }
+        if (!endInput.value || endInput.value > todayStr) {
+          endInput.value = selectedDate;
+        }
+        // 防呆校正：確保結束日期晚於或等於開始日期
+        if (endInput.value < startInput.value) {
+          endInput.value = startInput.value;
+        }
+        endInput.min = startInput.value;
       }
 
-      // 決定篩選區間
       let filterStart = null;
       let filterEnd = null;
       let rangeTitle = '全部歷史總累計';
-      let rangeSubtitle = '所有紀錄日期之加總';
+      let rangeSubtitle = '所有紀錄日期加總';
 
       if (currentStatRange === 'day') {
         filterStart = selectedDate;
         filterEnd = selectedDate;
-        rangeTitle = `選定單日統計 (${selectedDate})`;
-        rangeSubtitle = '可於計數頁切換日期查看他日';
+        rangeTitle = `選定單日 (${formatDisplayDate(selectedDate)})`;
+        rangeSubtitle = '更改上方開始日期可即時查詢他日';
       } else if (currentStatRange === 'week') {
         const wk = getWeekStartEnd(selectedDate);
         filterStart = wk.start;
         filterEnd = wk.end;
-        rangeTitle = '本週累計統計 (週一至週日)';
-        rangeSubtitle = `${wk.start} ～ ${wk.end}`;
+        rangeTitle = '本週累計 (週一至週日)';
+        rangeSubtitle = `${formatDisplayDate(wk.start)} ～ ${formatDisplayDate(wk.end)}`;
       } else if (currentStatRange === 'month') {
         const mo = getMonthStartEnd(selectedDate);
         filterStart = mo.start;
         filterEnd = mo.end;
-        rangeTitle = '本月累計統計';
-        rangeSubtitle = `${mo.start} ～ ${mo.end}`;
+        rangeTitle = '本月累計';
+        rangeSubtitle = `${formatDisplayDate(mo.start)} ～ ${formatDisplayDate(mo.end)}`;
       } else if (currentStatRange === 'custom') {
         filterStart = startInput.value || '0000-01-01';
         filterEnd = endInput.value || '9999-12-31';
-        if (filterStart > filterEnd) {
-          [filterStart, filterEnd] = [filterEnd, filterStart];
+        if (filterEnd < filterStart) {
+          filterEnd = filterStart;
+          endInput.value = filterStart;
         }
-        rangeTitle = '自訂日期區間統計';
-        rangeSubtitle = `${filterStart} ～ ${filterEnd}`;
+        endInput.min = filterStart;
+        rangeTitle = '自訂區間統計';
+        rangeSubtitle = `${formatDisplayDate(filterStart)} ～ ${formatDisplayDate(filterEnd)}`;
       }
 
       document.getElementById('statRangeTitle').textContent = rangeTitle;
       document.getElementById('statRangeSubtitle').textContent = rangeSubtitle;
 
-      // 彙總各佛號在此區間的數量
       const totalsMap = {};
       appState.chants.forEach(c => { totalsMap[c.id] = 0; });
 
       for (const dateStr of Object.keys(appState.records)) {
         if (filterStart && dateStr < filterStart) continue;
         if (filterEnd && dateStr > filterEnd) continue;
-
         const dayObj = appState.records[dateStr];
-        for (const [chantId, val] of Object.entries(dayObj)) {
-          totalsMap[chantId] = (totalsMap[chantId] || 0) + Number(val || 0);
+        for (const [cid, val] of Object.entries(dayObj)) {
+          totalsMap[cid] = (totalsMap[cid] || 0) + Number(val || 0);
         }
       }
 
@@ -1126,48 +1167,36 @@
 
       document.getElementById('statGrandTotal').textContent = grandTotal.toLocaleString();
 
-      // 渲染各佛號進度條清單
       const breakdownEl = document.getElementById('statBreakdownList');
       breakdownEl.innerHTML = '';
-
-      if (items.length === 0) {
-        breakdownEl.innerHTML = '<p class="text-xs text-stone-400 text-center py-4">尚無佛號項目</p>';
-      } else {
-        items.forEach(item => {
-          const pct = grandTotal > 0 ? Math.round((item.count / grandTotal) * 100) : 0;
-          const row = document.createElement('div');
-          row.className = 'space-y-1';
-          row.innerHTML = `
-            <div class="flex items-center justify-between text-sm">
-              <div class="flex items-center gap-1.5">
-                <span class="font-bold text-stone-800 dark:text-stone-100">${escapeHtml(item.name)}</span>
-                ${item.archived ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-stone-200 dark:bg-stone-800 text-stone-500">已封存</span>' : ''}
-              </div>
-              <div class="tabular-nums">
-                <span class="font-bold text-stone-900 dark:text-white">${item.count.toLocaleString()}</span>
-                <span class="text-xs text-stone-400 ml-1">(${pct}%)</span>
-              </div>
+      items.forEach(item => {
+        const pct = grandTotal > 0 ? Math.round((item.count / grandTotal) * 100) : 0;
+        const row = document.createElement('div');
+        row.className = 'space-y-1';
+        row.innerHTML = `
+          <div class="flex items-center justify-between text-sm sm:text-base">
+            <div class="flex items-center gap-1.5">
+              <span class="font-bold">${escapeHtml(item.name)}</span>
+              ${item.archived ? '<span class="text-xs px-1.5 py-0.5 rounded bg-stone-200 dark:bg-stone-800 text-stone-500">已封存</span>' : ''}
             </div>
-            <div class="w-full h-2 rounded-full bg-stone-200 dark:bg-stone-800 overflow-hidden">
-              <div class="h-full rounded-full bg-zen-lightAccent dark:bg-zen-darkAccent transition-all duration-300" style="width: ${pct}%"></div>
+            <div class="tabular-nums">
+              <span class="font-extrabold">${item.count.toLocaleString()}</span>
+              <span class="text-xs text-stone-400 ml-1">(${pct}%)</span>
             </div>
-          `;
-          breakdownEl.appendChild(row);
-        });
-      }
-
-      // 渲染每日歷史紀錄明細（最多顯示最近 30 筆有紀錄日期）
-      const historyListEl = document.getElementById('dailyHistoryList');
-      historyListEl.innerHTML = '';
-
-      if (allDates.length === 0) {
-        historyListEl.innerHTML = `
-          <div class="p-6 rounded-2xl bg-zen-lightCard dark:bg-zen-darkCard border border-zen-lightBorder dark:border-zen-darkBorder text-center text-xs text-stone-400">
-            目前尚無任何念佛紀錄，請至「念佛計數」開始今日功課。
+          </div>
+          <div class="w-full h-2.5 rounded-full bg-stone-200 dark:bg-stone-800 overflow-hidden">
+            <div class="h-full rounded-full bg-zen-lightAccent dark:bg-zen-darkAccent transition-all duration-300" style="width: ${pct}%"></div>
           </div>
         `;
+        breakdownEl.appendChild(row);
+      });
+
+      const historyListEl = document.getElementById('dailyHistoryList');
+      historyListEl.innerHTML = '';
+      if (allDates.length === 0) {
+        historyListEl.innerHTML = `<div class="p-5 rounded-2xl bg-zen-lightCard dark:bg-zen-darkCard border border-zen-lightBorder dark:border-zen-darkBorder text-center text-sm text-stone-400">尚無念佛紀錄</div>`;
       } else {
-        allDates.slice(0, 40).forEach(dateStr => {
+        allDates.slice(0, 60).forEach(dateStr => {
           const dayTotal = getDayAllChantsTotal(dateStr);
           const dayObj = appState.records[dateStr] || {};
           const details = appState.chants
@@ -1176,26 +1205,42 @@
             .join('、');
 
           const card = document.createElement('div');
-          card.className = 'p-3.5 rounded-2xl bg-zen-lightCard dark:bg-zen-darkCard border border-zen-lightBorder dark:border-zen-darkBorder flex items-center justify-between gap-3';
+          card.className = 'p-3.5 rounded-2xl bg-zen-lightCard dark:bg-zen-darkCard border border-zen-lightBorder dark:border-zen-darkBorder flex items-center justify-between gap-2';
           card.innerHTML = `
             <div class="min-w-0 flex-1 cursor-pointer" data-jump-date="${dateStr}">
               <div class="flex items-center gap-2">
-                <span class="font-bold text-sm text-stone-800 dark:text-stone-100">${dateStr}</span>
-                <span class="text-xs font-bold text-zen-lightAccent dark:text-zen-darkAccent tabular-nums">共 ${dayTotal.toLocaleString()} 聲</span>
+                <span class="font-bold text-base">${formatDisplayDate(dateStr)}</span>
+                <span class="text-sm font-extrabold text-zen-lightAccent dark:text-zen-darkAccent tabular-nums">共 ${dayTotal.toLocaleString()} 聲</span>
               </div>
-              <p class="text-xs text-stone-500 dark:text-stone-400 truncate mt-0.5">${escapeHtml(details)}</p>
+              <p class="text-xs sm:text-sm text-stone-500 dark:text-stone-400 truncate mt-0.5">${escapeHtml(details)}</p>
             </div>
-            <button type="button" data-jump-date="${dateStr}"
-              class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-stone-100 dark:bg-stone-800 text-zen-lightAccent dark:text-zen-darkAccent active:scale-95">
-              修改
-            </button>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" data-jump-date="${dateStr}"
+                class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-stone-100 dark:bg-stone-800 text-zen-lightAccent dark:text-zen-darkAccent active:scale-95">
+                修改
+              </button>
+              <button type="button" data-delete-date="${dateStr}"
+                class="px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-rose-50 dark:bg-rose-950/45 text-rose-600 dark:text-rose-300 active:scale-95">
+                刪除
+              </button>
+            </div>
           `;
           card.querySelectorAll('[data-jump-date]').forEach(el => {
             el.addEventListener('click', () => {
               selectedDate = dateStr;
+              resetBeadToTop();
               switchTab('counter');
-              showToast(`已切換至 ${dateStr}，可直接修改或歸零`);
+              showToast(`已切換至 ${formatDisplayDate(dateStr)}`);
             });
+          });
+          card.querySelector('[data-delete-date]')?.addEventListener('click', () => {
+            selectedDate = dateStr;
+            renderCounterView();
+            const chant = appState.chants.find(c => c.id === appState.selectedChantId);
+            document.getElementById('resetModalDateText').textContent = formatDisplayDate(dateStr);
+            document.getElementById('resetSingleChantName').textContent = chant ? chant.name : '';
+            document.querySelector('input[name="resetScope"][value="all"]').checked = true;
+            openModal('resetConfirmModal');
           });
           historyListEl.appendChild(card);
         });
@@ -1203,8 +1248,26 @@
     }
 
     /**
-     * 7. 畫面渲染：佛號項目管理（新增 / 排序 / 改名 / 封存）
+     * 7. 佛號管理渲染
      */
+    function addNewChantByName(rawName) {
+      const name = String(rawName || '').trim();
+      if (!name) return false;
+      if (appState.chants.some(c => c.name === name)) {
+        showToast('⚠️ 已有相同名稱佛號');
+        return false;
+      }
+      const newId = 'c_' + Date.now();
+      appState.chants.push({ id: newId, name, archived: false });
+      appState.selectedChantId = newId;
+      saveState();
+      resetBeadToTop();
+      renderManageView();
+      renderCounterView(true);
+      showToast(`✅ 已新增「${name}」`);
+      return true;
+    }
+
     function renderManageView() {
       const actives = appState.chants.filter(c => !c.archived);
       const archiveds = appState.chants.filter(c => c.archived);
@@ -1218,48 +1281,29 @@
         itemEl.className = 'p-3.5 rounded-2xl bg-zen-lightCard dark:bg-zen-darkCard border border-zen-lightBorder dark:border-zen-darkBorder flex items-center justify-between gap-2';
         itemEl.innerHTML = `
           <div class="min-w-0 flex-1">
-            <div class="font-bold text-base text-stone-800 dark:text-stone-100 truncate">${escapeHtml(chant.name)}</div>
-            <div class="text-xs text-stone-500 dark:text-stone-400 mt-0.5">歷史累計：<span class="font-bold tabular-nums">${total.toLocaleString()}</span></div>
+            <div class="font-bold text-base sm:text-lg truncate">${escapeHtml(chant.name)}</div>
+            <div class="text-xs sm:text-sm text-stone-500 dark:text-stone-400">歷史累計：<span class="font-bold tabular-nums">${total.toLocaleString()}</span></div>
           </div>
           <div class="flex items-center gap-1 shrink-0">
-            <button type="button" data-move="up" data-id="${chant.id}" ${idx === 0 ? 'disabled' : ''}
-              class="p-2 rounded-xl bg-stone-100 dark:bg-stone-800 text-xs disabled:opacity-30 active:scale-95" title="上移">
-              ▲
-            </button>
-            <button type="button" data-move="down" data-id="${chant.id}" ${idx === actives.length - 1 ? 'disabled' : ''}
-              class="p-2 rounded-xl bg-stone-100 dark:bg-stone-800 text-xs disabled:opacity-30 active:scale-95" title="下移">
-              ▼
-            </button>
-            <button type="button" data-rename="${chant.id}"
-              class="px-2.5 py-2 rounded-xl bg-stone-100 dark:bg-stone-800 text-xs font-medium active:scale-95">
-              改名
-            </button>
-            <button type="button" data-archive="${chant.id}"
-              class="px-2.5 py-2 rounded-xl bg-amber-500/15 text-zen-lightAccent dark:text-zen-darkAccent text-xs font-bold active:scale-95">
-              封存
-            </button>
+            <button type="button" data-move="up" data-id="${chant.id}" ${idx === 0 ? 'disabled' : ''} class="p-2 rounded-xl bg-stone-100 dark:bg-stone-800 text-sm disabled:opacity-30">▲</button>
+            <button type="button" data-move="down" data-id="${chant.id}" ${idx === actives.length - 1 ? 'disabled' : ''} class="p-2 rounded-xl bg-stone-100 dark:bg-stone-800 text-sm disabled:opacity-30">▼</button>
+            <button type="button" data-rename="${chant.id}" class="px-2.5 py-2 rounded-xl bg-stone-100 dark:bg-stone-800 text-sm font-bold">改名</button>
+            <button type="button" data-archive="${chant.id}" class="px-2.5 py-2 rounded-xl bg-amber-500/15 text-zen-lightAccent dark:text-zen-darkAccent text-sm font-bold">封存</button>
           </div>
         `;
         activeListEl.appendChild(itemEl);
       });
 
-      // 綁定排序、改名、封存按鈕事件
       activeListEl.querySelectorAll('[data-move]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          moveActiveChant(btn.dataset.id, btn.dataset.move);
-        });
+        btn.addEventListener('click', () => moveActiveChant(btn.dataset.id, btn.dataset.move));
       });
-
       activeListEl.querySelectorAll('[data-rename]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          openRenameModal(btn.dataset.rename);
-        });
+        btn.addEventListener('click', () => openRenameModal(btn.dataset.rename));
       });
-
       activeListEl.querySelectorAll('[data-archive]').forEach(btn => {
         btn.addEventListener('click', () => {
           if (actives.length <= 1) {
-            showToast('⚠️ 至少需保留一項使用中的佛號');
+            showToast('⚠️ 至少需保留一項使用中佛號');
             return;
           }
           const target = appState.chants.find(c => c.id === btn.dataset.archive);
@@ -1267,14 +1311,14 @@
             target.archived = true;
             ensureValidSelectedChant();
             saveState();
+            resetBeadToTop();
             renderManageView();
             renderCounterView();
-            showToast(`已封存「${target.name}」，歷史數據仍完整保留`);
+            showToast(`已封存「${target.name}」`);
           }
         });
       });
 
-      // 已封存清單
       const archivedSection = document.getElementById('archivedChantSection');
       const archivedListEl = document.getElementById('archivedChantManageList');
       archivedListEl.innerHTML = '';
@@ -1286,14 +1330,13 @@
         archiveds.forEach(chant => {
           const total = getChantAllTimeTotal(chant.id);
           const itemEl = document.createElement('div');
-          itemEl.className = 'p-3.5 rounded-2xl bg-zen-lightCard/60 dark:bg-zen-darkCard/60 border border-zen-lightBorder dark:border-zen-darkBorder flex items-center justify-between gap-2 opacity-85';
+          itemEl.className = 'p-3.5 rounded-2xl bg-zen-lightCard/60 dark:bg-zen-darkCard/60 border border-zen-lightBorder dark:border-zen-darkBorder flex items-center justify-between gap-2';
           itemEl.innerHTML = `
             <div class="min-w-0 flex-1">
-              <div class="font-bold text-sm text-stone-600 dark:text-stone-300 truncate">${escapeHtml(chant.name)}</div>
-              <div class="text-xs text-stone-400 mt-0.5">保留歷史累計：<span class="font-bold tabular-nums">${total.toLocaleString()}</span></div>
+              <div class="font-bold text-base text-stone-600 dark:text-stone-300 truncate">${escapeHtml(chant.name)}</div>
+              <div class="text-xs sm:text-sm text-stone-400">保留歷史累計：<span class="font-bold tabular-nums">${total.toLocaleString()}</span></div>
             </div>
-            <button type="button" data-unarchive="${chant.id}"
-              class="px-3 py-2 rounded-xl bg-emerald-600/15 text-emerald-700 dark:text-emerald-300 text-xs font-bold active:scale-95">
+            <button type="button" data-unarchive="${chant.id}" class="px-3 py-2 rounded-xl bg-emerald-600/15 text-emerald-700 dark:text-emerald-300 text-sm font-bold">
               解除封存
             </button>
           `;
@@ -1308,7 +1351,7 @@
               saveState();
               renderManageView();
               renderCounterView();
-              showToast(`已恢復「${target.name}」至日常選單`);
+              showToast(`已恢復「${target.name}」`);
             }
           });
         });
@@ -1322,7 +1365,6 @@
       const swapIdx = direction === 'up' ? idx - 1 : idx + 1;
       if (swapIdx < 0 || swapIdx >= actives.length) return;
 
-      // 在原陣列中找到兩個物件並交換位置
       const realIdxA = appState.chants.findIndex(c => c.id === actives[idx].id);
       const realIdxB = appState.chants.findIndex(c => c.id === actives[swapIdx].id);
       [appState.chants[realIdxA], appState.chants[realIdxB]] = [appState.chants[realIdxB], appState.chants[realIdxA]];
@@ -1333,7 +1375,7 @@
     }
 
     /**
-     * 8. 資料匯出（CSV 與 JSON）及 JSON 匯入還原
+     * 8. CSV / JSON 匯出與匯入
      */
     function exportCSV() {
       const chantMap = {};
@@ -1344,12 +1386,7 @@
 
       sortedDates.forEach(dateStr => {
         const dayObj = appState.records[dateStr] || {};
-        // 依照目前佛號順序輸出該日有數量的項目
-        const orderedIds = [
-          ...appState.chants.map(c => c.id),
-          ...Object.keys(dayObj).filter(id => !chantMap[id])
-        ];
-
+        const orderedIds = [...appState.chants.map(c => c.id), ...Object.keys(dayObj).filter(id => !chantMap[id])];
         orderedIds.forEach(cid => {
           const val = Number(dayObj[cid] || 0);
           if (val > 0) {
@@ -1362,27 +1399,19 @@
       });
 
       if (rows.length === 1) {
-        showToast('⚠️ 目前尚無計數紀錄可供匯出');
+        showToast('⚠️ 尚無紀錄可供匯出');
         return;
       }
 
-      // 加入 UTF-8 BOM (\uFEFF) 確保手機與電腦 Excel 開啟中文不亂碼
       const csvContent = '\uFEFF' + rows.map(r => r.join(',')).join('\n');
-      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-      triggerDownload(blob, `念佛號紀錄_${getLocalTodayStr()}.csv`);
-      showToast('✅ 已匯出 CSV 試算表檔案');
+      triggerDownload(new Blob([csvContent], { type: 'text/csv;charset=utf-8;' }), `念佛號紀錄_${getLocalTodayStr()}.csv`);
+      showToast('✅ 已匯出 CSV 檔案');
     }
 
     function exportJSON() {
-      const payload = {
-        appName: '念佛號計數器',
-        version: 1,
-        exportedAt: new Date().toISOString(),
-        data: appState
-      };
-      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8;' });
-      triggerDownload(blob, `念佛號完整備份_${getLocalTodayStr()}.json`);
-      showToast('✅ 已匯出 JSON 完整備份檔');
+      const payload = { appName: '念佛號計數器', version: 1, exportedAt: new Date().toISOString(), data: appState };
+      triggerDownload(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8;' }), `念佛號完整備份_${getLocalTodayStr()}.json`);
+      showToast('✅ 已匯出 JSON 備份檔');
     }
 
     function triggerDownload(blob, filename) {
@@ -1400,7 +1429,7 @@
 
     function handleJsonFileSelect(event) {
       const file = event.target.files?.[0];
-      event.target.value = ''; // 清空以便下次選同檔案也能觸發
+      event.target.value = '';
       if (!file) return;
 
       const reader = new FileReader();
@@ -1408,10 +1437,7 @@
         try {
           const parsed = JSON.parse(e.target.result);
           const candidate = parsed.data && parsed.data.chants ? parsed.data : parsed;
-
-          if (!Array.isArray(candidate.chants) || typeof candidate.records !== 'object') {
-            throw new Error('格式不符');
-          }
+          if (!Array.isArray(candidate.chants) || typeof candidate.records !== 'object') throw new Error('格式不符');
 
           pendingImportData = candidate;
           const recordDays = Object.keys(candidate.records).length;
@@ -1421,13 +1447,13 @@
           });
 
           document.getElementById('importSummaryBox').innerHTML = `
-            <div>📄 檔案名稱：<strong>${escapeHtml(file.name)}</strong></div>
-            <div>🪷 包含佛號項目：<strong>${candidate.chants.length} 項</strong></div>
+            <div>📄 檔案：<strong>${escapeHtml(file.name)}</strong></div>
+            <div>🪷 佛號項目：<strong>${candidate.chants.length} 項</strong></div>
             <div>📅 紀錄天數：<strong>${recordDays} 天</strong>（總計 <strong>${totalSum.toLocaleString()}</strong> 聲）</div>
           `;
           openModal('importConfirmModal');
         } catch (err) {
-          showToast('❌ 無法讀取此檔案，請確認是否為正確的 JSON 備份檔');
+          showToast('❌ 備份檔格式錯誤，無法讀取');
         }
       };
       reader.readAsText(file, 'utf-8');
@@ -1445,37 +1471,32 @@
           settings: { ...appState.settings, ...(pendingImportData.settings || {}) }
         };
       } else {
-        // 合併模式：補入不存在的佛號，並合併每日紀錄（取較大值避免重複疊加或遺失）
         const existingIds = new Set(appState.chants.map(c => c.id));
         pendingImportData.chants.forEach(c => {
-          if (!existingIds.has(c.id)) {
-            appState.chants.push({ id: c.id, name: c.name, archived: Boolean(c.archived) });
-          }
+          if (!existingIds.has(c.id)) appState.chants.push({ id: c.id, name: c.name, archived: Boolean(c.archived) });
         });
-
         for (const [dateStr, dayObj] of Object.entries(pendingImportData.records || {})) {
           if (!appState.records[dateStr]) appState.records[dateStr] = {};
           for (const [cid, val] of Object.entries(dayObj || {})) {
-            const cur = Number(appState.records[dateStr][cid] || 0);
-            const imp = Number(val || 0);
-            appState.records[dateStr][cid] = Math.max(cur, imp);
+            appState.records[dateStr][cid] = Math.max(Number(appState.records[dateStr][cid] || 0), Number(val || 0));
           }
         }
       }
 
       ensureValidSelectedChant();
       saveState();
+      resetBeadToTop();
       applyThemeAndPrefsUI();
       renderCounterView();
       renderStatsView();
       renderManageView();
       closeModal('importConfirmModal');
       pendingImportData = null;
-      showToast('✅ 備份資料已成功匯入還原！');
+      showToast('✅ 備份已成功匯入還原');
     }
 
     /**
-     * 9. 主題切換、分頁切換、Modal 與 Toast 控制
+     * 9. 介面外觀、震動按鈕視覺狀態與 Toast 控制
      */
     function applyThemeAndPrefsUI() {
       const htmlEl = document.documentElement;
@@ -1488,14 +1509,12 @@
         themeIcon.textContent = '☀️';
       } else {
         htmlEl.classList.remove('dark');
-        metaTheme.setAttribute('content', '#F7F3EB');
+        metaTheme.setAttribute('content', '#F6F2E9');
         themeIcon.textContent = '🌙';
       }
 
-      // 音效按鈕狀態
       const soundIcon = document.getElementById('soundIcon');
       const soundLabel = document.getElementById('soundLabel');
-      const soundSelect = document.getElementById('soundModeSelect');
       const mode = appState.settings.soundMode;
       if (mode === 'woodblock') {
         soundIcon.textContent = '🪵';
@@ -1507,17 +1526,58 @@
         soundIcon.textContent = '🔇';
         soundLabel.textContent = '靜音';
       }
-      if (soundSelect) soundSelect.value = mode;
 
-      // 震動按鈕狀態
-      const vibIcon = document.getElementById('vibrateIcon');
+      document.querySelectorAll('.sound-choice-btn').forEach(btn => {
+        const isCurrent = btn.dataset.soundChoice === mode;
+        btn.className = isCurrent
+          ? 'sound-choice-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-zen-lightAccent dark:bg-zen-darkAccent text-white dark:text-stone-950'
+          : 'sound-choice-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium bg-stone-100 dark:bg-stone-800 border border-zen-lightBorder dark:border-zen-darkBorder';
+      });
+
+      // 更新震動按鈕視覺狀態：開啟時金色高亮框線 + 雙側波紋圖示；關閉時變暗 + 斜線圖示
+      const vibBtn = document.getElementById('vibrateToggleBtn');
+      const vibOnSvg = document.getElementById('vibrateOnSvg');
+      const vibOffSvg = document.getElementById('vibrateOffSvg');
+      const isVibOn = Boolean(appState.settings.vibrate);
+
+      if (vibBtn && vibOnSvg && vibOffSvg) {
+        vibBtn.setAttribute('aria-pressed', isVibOn ? 'true' : 'false');
+        if (isVibOn) {
+          vibBtn.className = 'p-1.5 rounded-xl border border-zen-lightAccent dark:border-zen-darkAccent bg-amber-500/15 dark:bg-zen-darkAccent/20 shadow-xs transition-all active:scale-95 flex items-center justify-center';
+          vibOnSvg.classList.remove('hidden');
+          vibOffSvg.classList.add('hidden');
+        } else {
+          vibBtn.className = 'p-1.5 rounded-xl border border-zen-lightBorder dark:border-zen-darkBorder bg-zen-lightCard/60 dark:bg-zen-darkCard/60 opacity-65 transition-all active:scale-95 flex items-center justify-center';
+          vibOnSvg.classList.add('hidden');
+          vibOffSvg.classList.remove('hidden');
+        }
+      }
+
       const vibCheck = document.getElementById('vibrateCheckbox');
-      vibIcon.textContent = appState.settings.vibrate ? '📳' : '📴';
-      if (vibCheck) vibCheck.checked = Boolean(appState.settings.vibrate);
+      if (vibCheck) vibCheck.checked = isVibOn;
+    }
+
+    function handleVibrateToggle(explicitState = null) {
+      const nextState = explicitState !== null ? Boolean(explicitState) : !appState.settings.vibrate;
+      appState.settings.vibrate = nextState;
+      saveState();
+      applyThemeAndPrefsUI();
+
+      if (nextState) {
+        const supported = typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function';
+        const triggered = triggerVibration(35);
+        if (!supported || !triggered) {
+          showToast('📳 已開啟震動（註：iPhone Safari 等部分瀏覽器限制網頁震動）');
+        } else {
+          showToast('📳 已開啟震動回饋');
+        }
+      } else {
+        showToast('📴 已關閉震動回饋');
+      }
     }
 
     function switchTab(tabName) {
-      ['counter', 'stats', 'manage', 'backup'].forEach(t => {
+      ['counter', 'stats', 'manage-backup'].forEach(t => {
         const sec = document.getElementById(`tab-${t}`);
         if (sec) sec.classList.toggle('hidden', t !== tabName);
       });
@@ -1525,13 +1585,13 @@
       document.querySelectorAll('.nav-btn').forEach(btn => {
         const active = btn.dataset.nav === tabName;
         btn.className = active
-          ? 'nav-btn py-2 rounded-xl flex flex-col items-center justify-center gap-0.5 text-zen-lightAccent dark:text-zen-darkAccent font-bold'
-          : 'nav-btn py-2 rounded-xl flex flex-col items-center justify-center gap-0.5 text-stone-500 dark:text-stone-400 font-medium';
+          ? 'nav-btn py-1.5 rounded-xl flex flex-col items-center justify-center gap-0.5 text-zen-lightAccent dark:text-zen-darkAccent font-bold'
+          : 'nav-btn py-1.5 rounded-xl flex flex-col items-center justify-center gap-0.5 text-stone-500 dark:text-stone-400 font-medium';
       });
 
       if (tabName === 'counter') renderCounterView();
       if (tabName === 'stats') renderStatsView();
-      if (tabName === 'manage') renderManageView();
+      if (tabName === 'manage-backup') renderManageView();
     }
 
     function openModal(id) {
@@ -1557,22 +1617,13 @@
       el.textContent = msg;
       el.classList.remove('hidden');
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => {
-        el.classList.add('hidden');
-      }, 2600);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
     }
 
     function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
-    /**
-     * 10. 事件綁定與初始化
-     */
     function openRenameModal(chantId) {
       const target = appState.chants.find(c => c.id === chantId);
       if (!target) return;
@@ -1583,83 +1634,79 @@
       setTimeout(() => input.focus(), 80);
     }
 
+    /**
+     * 10. 初始化與事件綁定
+     */
     document.addEventListener('DOMContentLoaded', () => {
-      // 初始套用主題與畫面
+      buildBeadRingParticles();
       applyThemeAndPrefsUI();
       renderCounterView();
 
-      // 底部導覽切換
       document.querySelectorAll('.nav-btn').forEach(btn => {
         btn.addEventListener('click', () => switchTab(btn.dataset.nav));
       });
 
-      // 日期切換控制
       document.getElementById('prevDateBtn').addEventListener('click', () => {
         selectedDate = addDaysToDateStr(selectedDate, -1);
         renderCounterView();
       });
       document.getElementById('nextDateBtn').addEventListener('click', () => {
-        selectedDate = addDaysToDateStr(selectedDate, 1);
+        const todayStr = getLocalTodayStr();
+        const nextStr = addDaysToDateStr(selectedDate, 1);
+        if (nextStr > todayStr) {
+          showToast('⚠️ 無法選擇今天之後的未來日期');
+          return;
+        }
+        selectedDate = nextStr;
         renderCounterView();
       });
       document.getElementById('selectedDateInput').addEventListener('change', (e) => {
-        if (e.target.value) {
-          selectedDate = e.target.value;
-          renderCounterView();
+        const picked = e.target.value;
+        if (!picked) return;
+        const todayStr = getLocalTodayStr();
+        if (picked > todayStr) {
+          selectedDate = todayStr;
+          e.target.value = todayStr;
+          showToast('⚠️ 無法選擇今天之後的未來日期，已自動設為今天');
+        } else {
+          selectedDate = picked;
         }
+        renderCounterView();
       });
-      document.getElementById('jumpTodayBtn').addEventListener('click', () => {
+      document.getElementById('jumpTodayBtn').addEventListener('click', (e) => {
+        e.stopPropagation();
         selectedDate = getLocalTodayStr();
         renderCounterView();
       });
 
-      // 佛號下拉選單變更
-      document.getElementById('chantSelect').addEventListener('change', (e) => {
-        appState.selectedChantId = e.target.value;
-        saveState();
-        renderCounterView();
-      });
-
-      // 中央大念珠點擊 +1
       document.getElementById('bigBeadBtn').addEventListener('click', () => addCount(1));
 
-      // 快捷累加按鈕 (+1, +7, +10, +21, +108)
-      document.querySelectorAll('.quick-add-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const val = Number(btn.dataset.add || 1);
-          addCount(val);
-        });
-      });
-
-      // -1 微調按鈕
       document.getElementById('minusOneBtn').addEventListener('click', () => {
-        const cur = getCount(selectedDate, appState.selectedChantId);
-        if (cur <= 0) {
+        if (getCount(selectedDate, appState.selectedChantId) <= 0) {
           showToast('目前數量已是 0');
           return;
         }
         addCount(-1);
       });
 
-      // 直接輸入數字 Modal 控制
+      // 手動輸入數量 Modal
       const modeAddBtn = document.getElementById('modeAddBtn');
       const modeSetBtn = document.getElementById('modeSetBtn');
       const setManualModeUI = (mode) => {
         manualInputMode = mode;
-        if (mode === 'add') {
-          modeAddBtn.className = 'py-2 rounded-lg text-xs font-bold bg-white dark:bg-zen-darkCard text-zen-lightAccent dark:text-zen-darkAccent shadow-xs';
-          modeSetBtn.className = 'py-2 rounded-lg text-xs font-medium text-stone-600 dark:text-stone-300';
-        } else {
-          modeSetBtn.className = 'py-2 rounded-lg text-xs font-bold bg-white dark:bg-zen-darkCard text-zen-lightAccent dark:text-zen-darkAccent shadow-xs';
-          modeAddBtn.className = 'py-2 rounded-lg text-xs font-medium text-stone-600 dark:text-stone-300';
-        }
+        modeAddBtn.className = mode === 'add'
+          ? 'py-2.5 rounded-lg text-sm font-bold bg-white dark:bg-zen-darkCard text-zen-lightAccent dark:text-zen-darkAccent shadow-xs'
+          : 'py-2.5 rounded-lg text-sm font-medium text-stone-600 dark:text-stone-300';
+        modeSetBtn.className = mode === 'set'
+          ? 'py-2.5 rounded-lg text-sm font-bold bg-white dark:bg-zen-darkCard text-zen-lightAccent dark:text-zen-darkAccent shadow-xs'
+          : 'py-2.5 rounded-lg text-sm font-medium text-stone-600 dark:text-stone-300';
       };
       modeAddBtn.addEventListener('click', () => setManualModeUI('add'));
       modeSetBtn.addEventListener('click', () => setManualModeUI('set'));
 
       document.getElementById('openManualInputBtn').addEventListener('click', () => {
         const chant = appState.chants.find(c => c.id === appState.selectedChantId);
-        document.getElementById('manualModalDate').textContent = selectedDate;
+        document.getElementById('manualModalDate').textContent = formatDisplayDate(selectedDate);
         document.getElementById('manualModalChant').textContent = chant ? chant.name : '';
         const field = document.getElementById('manualNumberField');
         field.value = '';
@@ -1675,24 +1722,22 @@
           return;
         }
         const num = Math.floor(Number(raw));
-        const chantId = appState.selectedChantId;
-
         if (manualInputMode === 'add') {
           addCount(num);
           showToast(`已累加 +${num.toLocaleString()}`);
         } else {
-          setCount(selectedDate, chantId, num);
+          setCount(selectedDate, appState.selectedChantId, num);
           playFeedback(true);
           renderCounterView();
-          showToast(`已將數量設定為 ${num.toLocaleString()}`);
+          showToast(`已覆蓋設為 ${num.toLocaleString()}`);
         }
         closeModal('manualInputModal');
       });
 
-      // 歸零二次確認 Modal 控制
+      // 歸零二次確認 Modal（確認執行歸零時一併將母珠轉回正上方）
       document.getElementById('openResetModalBtn').addEventListener('click', () => {
         const chant = appState.chants.find(c => c.id === appState.selectedChantId);
-        document.getElementById('resetModalDateText').textContent = selectedDate;
+        document.getElementById('resetModalDateText').textContent = formatDisplayDate(selectedDate);
         document.getElementById('resetSingleChantName').textContent = chant ? chant.name : '';
         document.querySelector('input[name="resetScope"][value="single"]').checked = true;
         openModal('resetConfirmModal');
@@ -1702,62 +1747,159 @@
         const scope = document.querySelector('input[name="resetScope"]:checked')?.value || 'single';
         if (scope === 'single') {
           setCount(selectedDate, appState.selectedChantId, 0);
-          showToast(`已歸零 ${selectedDate} 的目前佛號`);
+          showToast(`已歸零 ${formatDisplayDate(selectedDate)} 目前佛號`);
         } else {
           delete appState.records[selectedDate];
           saveState();
-          showToast(`已歸零 ${selectedDate} 的全部佛號紀錄`);
+          showToast(`已歸零 ${formatDisplayDate(selectedDate)} 全部佛號`);
         }
+        resetBeadToTop();
         playFeedback(false);
         renderCounterView();
+        if (!document.getElementById('tab-stats').classList.contains('hidden')) {
+          renderStatsView();
+        }
         closeModal('resetConfirmModal');
       });
 
-      // 統計維度按鈕切換
+      // 統計維度
       document.querySelectorAll('.stat-range-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           currentStatRange = btn.dataset.statRange;
           document.querySelectorAll('.stat-range-btn').forEach(b => {
             b.className = b === btn
-              ? 'stat-range-btn py-2 rounded-xl text-xs font-bold bg-white dark:bg-zen-darkCard text-zen-lightAccent dark:text-zen-darkAccent shadow-sm transition'
-              : 'stat-range-btn py-2 rounded-xl text-xs font-medium text-stone-600 dark:text-stone-300 transition';
+              ? 'stat-range-btn py-2 rounded-xl text-xs sm:text-sm font-bold bg-white dark:bg-zen-darkCard text-zen-lightAccent dark:text-zen-darkAccent shadow-xs'
+              : 'stat-range-btn py-2 rounded-xl text-xs sm:text-sm font-medium text-stone-600 dark:text-stone-300';
           });
+          // 切換至「選定單日」時，自動將開始與結束日期同步為目前選定日期
+          if (currentStatRange === 'day') {
+            const sInput = document.getElementById('statStartDate');
+            const eInput = document.getElementById('statEndDate');
+            sInput.value = selectedDate;
+            eInput.value = selectedDate;
+            eInput.min = selectedDate;
+          }
           renderStatsView();
         });
       });
 
-      document.getElementById('applyCustomRangeBtn').addEventListener('click', () => {
-        currentStatRange = 'custom';
-        document.querySelectorAll('.stat-range-btn').forEach(b => {
-          b.className = 'stat-range-btn py-2 rounded-xl text-xs font-medium text-stone-600 dark:text-stone-300 transition';
-        });
-        renderStatsView();
-        showToast('已更新自訂區間統計');
+      // 統計區間「開始日期」與「結束日期」防呆及選定單日自動連動
+      const statStartInput = document.getElementById('statStartDate');
+      const statEndInput = document.getElementById('statEndDate');
+
+      statStartInput.addEventListener('change', () => {
+        const todayStr = getLocalTodayStr();
+        let startVal = statStartInput.value;
+        if (!startVal) return;
+
+        if (startVal > todayStr) {
+          startVal = todayStr;
+          statStartInput.value = todayStr;
+          showToast('⚠️ 無法選擇未來日期，已自動調整為今天');
+        }
+
+        // 限制結束日期的最小值為開始日期、最大值為今天
+        statEndInput.min = startVal;
+        statEndInput.max = todayStr;
+
+        if (currentStatRange === 'day') {
+          // 選定單日模式：結束日期自動設為開始日期，並同步更新計數頁與單日統計
+          statEndInput.value = startVal;
+          selectedDate = startVal;
+          renderCounterView();
+          renderStatsView();
+          showToast(`已切換單日統計：${formatDisplayDate(startVal)}`);
+        } else if (!statEndInput.value || statEndInput.value < startVal) {
+          // 自訂區間防呆：結束日期早於開始日期時，自動修正為等於開始日期
+          statEndInput.value = startVal;
+          showToast('結束日期已自動調整為不早於開始日期');
+          if (currentStatRange === 'custom') renderStatsView();
+        } else if (currentStatRange === 'custom') {
+          renderStatsView();
+        }
       });
 
-      // 新增佛號表單
+      statEndInput.addEventListener('change', () => {
+        const todayStr = getLocalTodayStr();
+        const startVal = statStartInput.value;
+        let endVal = statEndInput.value;
+        if (!endVal) return;
+
+        if (endVal > todayStr) {
+          endVal = todayStr;
+          statEndInput.value = todayStr;
+          showToast('⚠️ 無法選擇未來日期，已自動調整為今天');
+        }
+
+        if (startVal && endVal < startVal) {
+          // 防呆：結束日期早於開始日期時，自動修正為等於開始日期
+          endVal = startVal;
+          statEndInput.value = startVal;
+          showToast('結束日期已自動調整為不早於開始日期');
+        }
+
+        if (currentStatRange === 'day') {
+          // 選定單日模式下若直接調整結束日期，亦維持起訖同一天並刷新
+          statStartInput.value = endVal;
+          statEndInput.min = endVal;
+          selectedDate = endVal;
+          renderCounterView();
+          renderStatsView();
+        } else if (currentStatRange === 'custom') {
+          renderStatsView();
+        }
+      });
+
+      document.getElementById('applyCustomRangeBtn').addEventListener('click', () => {
+        const todayStr = getLocalTodayStr();
+        let startVal = statStartInput.value;
+        let endVal = statEndInput.value;
+
+        if (startVal && startVal > todayStr) {
+          startVal = todayStr;
+          statStartInput.value = todayStr;
+        }
+        if (endVal && endVal > todayStr) {
+          endVal = todayStr;
+          statEndInput.value = todayStr;
+        }
+
+        // 按下查詢區間時進行雙重防呆檢查
+        if (startVal && (!endVal || endVal < startVal)) {
+          endVal = startVal;
+          statEndInput.value = startVal;
+          showToast('結束日期已自動調整為不早於開始日期');
+        }
+        if (startVal) {
+          statEndInput.min = startVal;
+        }
+        statStartInput.max = todayStr;
+        statEndInput.max = todayStr;
+
+        currentStatRange = 'custom';
+        document.querySelectorAll('.stat-range-btn').forEach(b => {
+          b.className = 'stat-range-btn py-2 rounded-xl text-xs sm:text-sm font-medium text-stone-600 dark:text-stone-300';
+        });
+        renderStatsView();
+      });
+
+      // 新增佛號（管理頁表單 + 計數頁快捷彈窗）
       document.getElementById('addChantForm').addEventListener('submit', (e) => {
         e.preventDefault();
         const input = document.getElementById('newChantNameInput');
-        const name = input.value.trim();
-        if (!name) return;
-
-        if (appState.chants.some(c => c.name === name)) {
-          showToast('⚠️ 已有相同名稱的佛號項目');
-          return;
+        if (addNewChantByName(input.value)) {
+          input.value = '';
         }
-
-        const newId = 'c_' + Date.now();
-        appState.chants.push({ id: newId, name, archived: false });
-        appState.selectedChantId = newId;
-        input.value = '';
-        saveState();
-        renderManageView();
-        renderCounterView();
-        showToast(`✅ 已新增「${name}」`);
       });
 
-      // 確認改名按鈕
+      document.getElementById('confirmQuickAddChantBtn').addEventListener('click', () => {
+        const input = document.getElementById('quickAddChantInput');
+        if (addNewChantByName(input.value)) {
+          closeModal('quickAddChantModal');
+        }
+      });
+
+      // 改名佛號
       document.getElementById('confirmRenameBtn').addEventListener('click', () => {
         const newName = document.getElementById('renameChantInput').value.trim();
         if (!newName || !renamingChantId) return;
@@ -1772,50 +1914,42 @@
         closeModal('renameChantModal');
       });
 
-      // 匯出與匯入事件
+      // 匯出與匯入
       document.getElementById('exportCsvBtn').addEventListener('click', exportCSV);
       document.getElementById('exportJsonBtn').addEventListener('click', exportJSON);
       document.getElementById('importJsonInput').addEventListener('change', handleJsonFileSelect);
       document.getElementById('executeImportBtn').addEventListener('click', executeJsonImport);
 
-      // 頂部快捷切換：主題 / 音效 / 震動
+      // 主題、音效、震動
       document.getElementById('themeToggleBtn').addEventListener('click', () => {
         appState.settings.theme = appState.settings.theme === 'dark' ? 'light' : 'dark';
         saveState();
         applyThemeAndPrefsUI();
-        showToast(appState.settings.theme === 'dark' ? '🌙 已切換至護眼深色模式' : '☀️ 已切換至宣紙暖色模式');
       });
 
       document.getElementById('soundToggleBtn').addEventListener('click', () => {
         const order = ['woodblock', 'bell', 'mute'];
-        const nextIdx = (order.indexOf(appState.settings.soundMode) + 1) % order.length;
-        appState.settings.soundMode = order[nextIdx];
+        appState.settings.soundMode = order[(order.indexOf(appState.settings.soundMode) + 1) % order.length];
         saveState();
         applyThemeAndPrefsUI();
         if (appState.settings.soundMode !== 'mute') playFeedback(false);
-        const names = { woodblock: '🪵 柔和木魚聲', bell: '🔔 清脆引磬聲', mute: '🔇 靜音模式' };
-        showToast(`音效已切換：${names[appState.settings.soundMode]}`);
       });
 
-      document.getElementById('soundModeSelect').addEventListener('change', (e) => {
-        appState.settings.soundMode = e.target.value;
-        saveState();
-        applyThemeAndPrefsUI();
-        if (appState.settings.soundMode !== 'mute') playFeedback(false);
+      document.querySelectorAll('.sound-choice-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          appState.settings.soundMode = btn.dataset.soundChoice;
+          saveState();
+          applyThemeAndPrefsUI();
+          if (appState.settings.soundMode !== 'mute') playFeedback(false);
+        });
       });
 
       document.getElementById('vibrateToggleBtn').addEventListener('click', () => {
-        appState.settings.vibrate = !appState.settings.vibrate;
-        saveState();
-        applyThemeAndPrefsUI();
-        if (appState.settings.vibrate) playFeedback(false);
-        showToast(appState.settings.vibrate ? '📳 已開啟觸覺震動' : '📴 已關閉觸覺震動');
+        handleVibrateToggle();
       });
 
       document.getElementById('vibrateCheckbox').addEventListener('change', (e) => {
-        appState.settings.vibrate = e.target.checked;
-        saveState();
-        applyThemeAndPrefsUI();
+        handleVibrateToggle(e.target.checked);
       });
     });
   </script>
